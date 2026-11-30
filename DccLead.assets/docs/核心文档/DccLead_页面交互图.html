@@ -5,8 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>DCC培育 · 页面交互图</title>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body {
     font-family: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
@@ -715,6 +713,7 @@
       <button data-page="aiwh">AI外呼配置</button>
       <button data-page="rgwh">人工外呼配置</button>
       <!-- 经销商白名单（v2.5）：紧随人工外呼配置，保持按钮 DOM 顺序与 op-group 索引对应 -->
+      <button data-page="dealer-blacklist">经销商黑名单</button>
       <button data-page="dwl">经销商白名单</button>
       <button data-page="prescore-rules">预评分转换规则</button>
     </div>
@@ -951,6 +950,7 @@
     <button data-op="rgwh-40">配置保存</button>
   </div>
   <!-- 经销商白名单（v2.5）：op-group 索引与一级按钮顺序一一对应 -->
+  <div class="op-group" data-page="dealer-blacklist"><button data-op="dealer-blacklist-export" class="active">底表导出</button></div>
   <div class="op-group" data-page="dwl">
     <span class="section-divider">列表与查询（v2.5）</span>
     <button data-op="dwl-01" class="active">页签进入与筛选查询</button>
@@ -4646,6 +4646,7 @@ flowchart TD
   H --&gt;|是| J["保存并刷新页头状态，后续操作按新规则处理"]
   </pre>
 </div>
+<div id="interaction-dealer-blacklist-export" class="chart-card" data-page="dealer-blacklist" data-op="dealer-blacklist-export"><h2><span class="card-index">01</span>底表导出<span class="page-badge">经销商黑名单</span></h2><div class="param-box"><strong>入口：</strong>培育策略 → 黑白名单配置 → 经销商黑名单。<br><strong>输入：</strong>当前主键ID／经销商筛选条件；经销商主数据和当前黑名单记录。<br><strong>结果：</strong>18列 CSV，包含大区、小区、省份、城市、添加原因；未命中时不下载。</div><div class="release-doc-links"><a href="DccLead_版本日志.html#v34-release-R1">V34-R1</a> · <a href="DccLead_功能说明.html#dealer-blacklist-export-rules">字段与验收</a> · <a href="DccLead_功能点清单.html#feature-v34-r1">功能清单</a></div><ol><li>运营按需输入主键ID或选择经销商，列表更新为匹配结果。</li><li>点击“导出数据”，读取全部匹配记录，不受分页限制。</li><li>无记录：提示“当前筛选条件下没有可导出的数据”，结束操作。</li><li>有记录：按经销商编码关联四个区域字段，从黑名单记录读取完整添加原因、禁用期限、创建者和最近更新者。</li><li>按18列表头序列生成 UTF-8 带 BOM 的 CSV；转义逗号、引号和换行，保留长主键文本格式。</li><li>浏览器下载文件并提示导出条数；黑名单数据保持不变。</li></ol><p>区域未维护输出“未维护”；经销商编码无匹配输出“-”；未填写原因输出空字符串；永久属性的禁用期限为空，赛马属性输出截止日期；创建者与更新者分别对应原创建和最近更新责任人。正式服务接口尚未联调。</p></div>
 <div id="interaction-dwl-01" class="chart-card" data-page="dwl" data-op="dwl-01">
   <h2><span class="card-index">01</span>页签进入与筛选查询<span class="page-badge">经销商白名单</span></h2>
   <div class="param-box">

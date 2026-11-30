@@ -354,7 +354,7 @@ function renderLeadDetailPageContent(lead) {
       ${detailGroups.map(renderDetailSection).join('')}
     </div>
     <div class="detail-tab-panel" id="leadTaskPanel">
-      ${renderTaskOverview(taskInitializations)}
+      ${renderLeadTaskOverview(taskInitializations)}
       ${taskInitializations.map((task, index) => renderTaskInitializationCard(task, index === 0)).join('')}
     </div>
     <div class="detail-tab-panel" id="leadSyncLogPanel">

@@ -24,9 +24,72 @@
   <link rel="stylesheet" href="DccLead.assets/css/recording-list.css?v=2026102702">
   <link rel="stylesheet" href="DccLead.assets/css/hq-nurture-report.css?v=20261126-workorder-shared-detail">
   <link rel="stylesheet" href="DccLead.assets/css/low-score-visit.css?v=20261030-return-demo1">
-  <script defer src="DccLead.assets/js/29-docs-navigation.js?v=20261127-v33-doc-links"></script>
+  <script defer src="DccLead.assets/js/29-docs-navigation.js?v=20261130-v34-offline-links"></script>
+  <style>
+    #blacklistDealerListPage .dealer-note-trigger {
+      display:inline-grid; place-items:center; vertical-align:middle;
+      box-sizing:border-box; align-self:center;
+      width:22px; height:22px; min-width:22px; min-height:22px; padding:0; flex:0 0 22px;
+      border:1px solid #c5d7f7; border-radius:50%;
+      background:#edf4ff; color:#174fa7; font:600 12px/1 system-ui,sans-serif; cursor:pointer;
+    }
+    #blacklistDealerListPage .dealer-note-trigger:hover,
+    #blacklistDealerListPage .dealer-note-trigger[aria-current="true"] { background:#dbeafe; }
+    #blacklistDealerListPage .dealer-note-trigger:focus-visible { outline:2px solid #2563eb; outline-offset:2px; }
+  </style>
+  <link rel="stylesheet" href="DccLead.assets/css/dealer-blacklist-review.css?v=20261130-rule-link">
 </head>
 <body class="login-active">
+
+  <section class="dealer-review-tools" id="dealerReviewToolbar" aria-labelledby="dealerReviewToolbarTitle" hidden>
+    <strong id="dealerReviewToolbarTitle">原型评审工具</strong>
+    <span id="dealerReviewStatus" role="status"></span>
+    <button type="button" data-review="pick" aria-pressed="false">点选引用</button>
+    <button type="button" data-review="badges" aria-pressed="true">显示角标</button>
+    <button type="button" data-review="rules" aria-expanded="false" aria-controls="dealerReviewRules">展开规则栏</button>
+    <textarea id="dealerReviewReference" aria-label="原型引用" readonly hidden></textarea>
+  </section>
+  <aside id="dealerReviewRules" aria-labelledby="dealerReviewRulesTitle" hidden>
+    <header><strong id="dealerReviewRulesTitle">评审规则 · 经销商黑名单</strong><button type="button" data-review-close>关闭规则栏</button></header>
+    <div class="dealer-review-rules-list">
+      <section id="dealer-blacklist-note-summary" tabindex="-1" aria-labelledby="dealer-blacklist-note-summary-title">
+        <h3 id="dealer-blacklist-note-summary-title">1 · 名单统计</h3>
+        <p>顶部统计按当前演示名单的全部记录计算，不随下方筛选变化。永久和赛马按属性类型计数。今日新增按记录创建日期计算。</p>
+      </section>
+      <section id="dealer-blacklist-note-id" tabindex="-1" aria-labelledby="dealer-blacklist-note-id-title">
+        <h3 id="dealer-blacklist-note-id-title">2 · 主键 ID 筛选</h3>
+        <p>输入完整或部分主键 ID，查找包含该字符的黑名单记录。和经销商编码同时选择时，列表只保留同时符合两项条件的记录。</p>
+      </section>
+      <section id="dealer-blacklist-note-dealer" tabindex="-1" aria-labelledby="dealer-blacklist-note-dealer-title">
+        <h3 id="dealer-blacklist-note-dealer-title">3 · 经销商编码筛选</h3>
+        <p>在下拉框内可用名称或编码查找当前名单中的经销商。选定后，列表只显示编码完全一致的记录。</p>
+      </section>
+      <section id="dealer-blacklist-note-reset" tabindex="-1" aria-labelledby="dealer-blacklist-note-reset-title">
+        <h3 id="dealer-blacklist-note-reset-title">4 · 重置筛选</h3>
+        <p>清空主键 ID 和经销商编码，列表回到第一页。每页条数沿用当前设置。</p>
+      </section>
+      <section id="dealer-blacklist-note-rows" tabindex="-1" aria-labelledby="dealer-blacklist-note-rows-title">
+        <h3 id="dealer-blacklist-note-rows-title">5 · 列表与行操作</h3>
+        <p>列表显示经销商、关联车系、属性及操作时间。赛马记录在更新时间下方显示到期日。点击行尾“编辑”修改记录，记录的主键 ID 和原添加类型保留。点击“删除”后需再次确认，取消会保留该记录。</p>
+      </section>
+      <section id="dealer-blacklist-note-export" tabindex="-1" aria-labelledby="dealer-blacklist-note-export-title">
+        <h3 id="dealer-blacklist-note-export-title">6 · 导出数据</h3>
+        <p>下载符合当前筛选的全部记录为 CSV，范围不限于当前页。大区、小区、省份、城市按经销商编码取自原型内的经销商资料。无法匹配经销商时区域列显示横线，资料缺字段时显示“未维护”。无匹配记录时会提示，且不下载。</p>
+      </section>
+      <section id="dealer-blacklist-note-import" tabindex="-1" aria-labelledby="dealer-blacklist-note-import-title">
+        <h3 id="dealer-blacklist-note-import-title">7 · 导入数据</h3>
+        <p>此入口当前只显示“导入功能开发中”，暂不能选取文件或批量录入。</p>
+      </section>
+      <section id="dealer-blacklist-note-add" tabindex="-1" aria-labelledby="dealer-blacklist-note-add-title">
+        <h3 id="dealer-blacklist-note-add-title">8 · 新增数据</h3>
+        <p>选择经销商后自动填入名称。可设置关联车系和原因。永久无需截止日期，赛马需填写截止日期。保存后生成主键 ID，添加类型为人工手动添加。</p>
+      </section>
+      <section id="dealer-blacklist-note-page" tabindex="-1" aria-labelledby="dealer-blacklist-note-page-title">
+        <h3 id="dealer-blacklist-note-page-title">9 · 分页</h3>
+        <p>可选择每页 5、10、20 或 50 条。改变每页条数后回到第一页。翻页只改变列表展示，不改变导出范围。</p>
+      </section>
+    </div>
+  </aside>
 
 <!-- Login Screen -->
 <section class="login-screen" aria-label="登录页面">
@@ -517,10 +580,10 @@
     </div>
 
     <!-- 经销商黑名单页面 -->
-    <div class="lead-page" id="blacklistDealerListPage">
+    <div class="lead-page dealer-review-badges-hidden" id="blacklistDealerListPage">
       <div class="page-hero">
         <div>
-          <div class="page-title">经销商黑名单</div>
+          <div class="page-title">经销商黑名单 <button type="button" class="dealer-note-trigger" data-anno="dealer-blacklist-summary" aria-controls="dealer-blacklist-note-summary" aria-label="查看说明：名单统计" title="名单统计">1</button></div>
           <div class="page-desc">管理被加入黑名单的经销商，支持按主键ID、经销商编码筛选，可手动新增或批量导入。被拉黑的经销商将不参与线索分配和培育任务下发。</div>
         </div>
         <div class="summary-strip">
@@ -544,9 +607,9 @@
       </div>
 
       <div class="filter-row" id="blacklistDealerFilter">
-        <span class="filter-label">主键ID：</span>
+        <span class="filter-label">主键ID： <button type="button" class="dealer-note-trigger" data-anno="dealer-blacklist-id" aria-controls="dealer-blacklist-note-id" aria-label="查看说明：主键 ID 筛选" title="主键 ID 筛选">2</button></span>
         <input class="lead-input" style="width:180px;" id="blacklistDealerIdFilter" placeholder="请输入" data-ui-action="blacklist-dealer-filter" />
-        <span class="filter-label" style="margin-left:8px;">经销商编码：</span>
+        <span class="filter-label" style="margin-left:8px;">经销商编码： <button type="button" class="dealer-note-trigger" data-anno="dealer-blacklist-dealer" aria-controls="dealer-blacklist-note-dealer" aria-label="查看说明：经销商编码筛选" title="经销商编码筛选">3</button></span>
         <div class="tag-picker" id="dealerCodeFilterPicker" style="display:inline-block; width:180px; margin-right:8px; vertical-align:middle;">
           <input type="hidden" id="blacklistDealerCodeFilterInput" value="" />
           <button class="tag-picker-trigger placeholder" id="blacklistDealerCodeFilterTrigger" type="button" onclick="toggleBlacklistDealerFilterDropdown()" style="min-height:34px; padding:6px 32px 6px 10px; font-size:13px; font-weight:500;">请选择</button>
@@ -558,18 +621,19 @@
           </div>
         </div>
         <button class="btn-secondary" type="button" data-ui-action="blacklist-dealer-reset">重置</button>
+            <button type="button" class="dealer-note-trigger" data-anno="dealer-blacklist-reset" aria-controls="dealer-blacklist-note-reset" aria-label="查看说明：重置筛选" title="重置筛选">4</button>
       </div>
 
       <div class="card" id="blacklistDealerCard">
         <div class="section-header">
-          <div class="section-title">经销商黑名单列表</div>
+          <div class="section-title">经销商黑名单列表 <button type="button" class="dealer-note-trigger" data-anno="dealer-blacklist-rows" aria-controls="dealer-blacklist-note-rows" aria-label="查看说明：列表与行操作" title="列表与行操作">5</button></div>
           <div class="lead-toolbar-right">
             <button class="btn-secondary" type="button" onclick="exportBlacklistDealers()">导出数据</button>
+            <button type="button" class="dealer-note-trigger" data-anno="dealer-blacklist-export" aria-controls="dealer-blacklist-note-export" aria-label="查看说明：导出数据" title="导出数据">6</button>
             <button class="btn-secondary" type="button" onclick="showToast('导入功能开发中', true)">导入数据</button>
+            <button type="button" class="dealer-note-trigger" data-anno="dealer-blacklist-import" aria-controls="dealer-blacklist-note-import" aria-label="查看说明：导入数据" title="导入数据">7</button>
             <button class="btn-add strategy-add-btn" type="button" onclick="openAddBlacklistDealerModal()">新增数据</button>
-            <button class="btn-secondary" type="button" onclick="renderBlacklistDealerListPage()" style="margin-left:4px;" title="刷新">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
-            </button>
+            <button type="button" class="dealer-note-trigger" data-anno="dealer-blacklist-add" aria-controls="dealer-blacklist-note-add" aria-label="查看说明：新增数据" title="新增数据">8</button>
           </div>
         </div>
         <div class="lead-table-wrap" id="blacklistDealerTableWrap">
@@ -597,6 +661,7 @@
         <div class="pagination" id="blacklistDealerPagination">
         <span id="blacklistDealerPageInfo">共 0 条记录，当前第 1 / 1 页</span>
         <div class="pagination-btns">
+          <button type="button" class="dealer-note-trigger" data-anno="dealer-blacklist-page" aria-controls="dealer-blacklist-note-page" aria-label="查看说明：分页" title="分页">9</button>
           <select class="hit-page-size" id="blacklistDealerPageSize" data-ui-action="blacklist-dealer-page-size">
             <option value="5">每页 5 条</option>
             <option value="10">每页 10 条</option>
@@ -2372,6 +2437,15 @@
           <div class="form-hint" style="margin-top:4px; font-size:12px; color:#64748b;">到截止日期后系统会自动解禁</div>
         </div>
         <div class="form-group">
+          <label class="form-label">添加类型</label>
+          <input class="form-input" id="blacklistDealerAddTypeInput" value="人工手动添加" readonly aria-readonly="true" />
+          <div class="form-hint">由记录来源确定；手动新增固定为人工手动添加，编辑保留原来源。</div>
+        </div>
+        <div class="form-group" id="blacklistDealerEditMeta" style="display:none;">
+          <label class="form-label">ETL更新时间</label>
+          <input class="form-input" id="blacklistDealerEtlUpdateTimeInput" readonly aria-readonly="true" />
+        </div>
+        <div class="form-group">
           <label class="form-label">添加原因</label>
           <textarea class="form-textarea" id="blacklistDealerReasonInput" rows="3" placeholder="请输入添加原因" maxlength="2000"></textarea>
           <div class="form-hint" style="margin-top:4px; font-size:12px; color:#64748b;">仅支持中英数符号格式，长度限制2000个字符。</div>
@@ -2399,13 +2473,13 @@
 
   <script src="DccLead.assets/js/00-ui-utils.js"></script>
   <script src="DccLead.assets/js/00-intent-level-dictionary.js?v=20261125-intent-shared-final"></script>
-  <script src="DccLead.assets/js/00-data.js?v=20261125-intent-shared-final"></script>
+  <script src="DccLead.assets/js/00-data.js?v=20261130-dealer-region-fields"></script>
   <script src="DccLead.assets/js/01a-shell-navigation.js?v=20261123-shell-navigation"></script>
   <script src="DccLead.assets/js/01b-pre-dial-reports.js"></script>
   <script src="DccLead.assets/js/01c-worry-free-config.js"></script>
   <script src="DccLead.assets/js/01d-page-routing.js?v=2026102301"></script>
   <script src="DccLead.assets/js/02-strategy-navigation.js?v=20261030-name1"></script>
-  <script src="DccLead.assets/js/03-strategy-configurator.js?v=20261125-intent-shared-final"></script>
+  <script src="DccLead.assets/js/03-strategy-configurator.js?v=20261130-asset-cleanup"></script>
   <script src="DccLead.assets/js/04a-lead-assignment-core.js?v=20261123-masked-routing"></script>
   <script src="DccLead.assets/js/04b-outbound-label-mapping.js"></script>
   <script src="DccLead.assets/js/04c-lead-assignment-rule-forms.js?v=20261123-masked-routing"></script>
@@ -2423,8 +2497,8 @@
   <script src="DccLead.assets/js/09-lead-dispatch.js?v=20261125-intent-shared-final"></script>
   <script src="DccLead.assets/js/10-resource-leads.js"></script>
   <script src="DccLead.assets/js/11-resource-unfilled.js"></script>
-  <script src="DccLead.assets/js/12a-nurture-lead-list.js?v=20261125-intent-shared-final"></script>
-  <script src="DccLead.assets/js/12b-nurture-task-snapshots.js"></script>
+  <script src="DccLead.assets/js/12a-nurture-lead-list.js?v=20261130-asset-cleanup"></script>
+  <script src="DccLead.assets/js/12b-nurture-task-snapshots.js?v=20261130-asset-cleanup"></script>
   <script src="DccLead.assets/js/12c-nurture-snapshot-data.js?v=20261106-initial-score-label"></script>
   <script src="DccLead.assets/js/12d-nurture-export.js"></script>
   <script src="DccLead.assets/js/13a-blacklist-policy-list-form.js"></script>
@@ -2432,7 +2506,7 @@
   <script src="DccLead.assets/js/13c-blacklist-policy-transcript-ui.js"></script>
   <script src="DccLead.assets/js/13d-unconnected-selectors-init.js?v=2026092909"></script>
   <script src="DccLead.assets/js/13e-blacklist-user-management.js"></script>
-  <script src="DccLead.assets/js/13f-blacklist-dealer-management.js?v=2026090803"></script>
+  <script src="DccLead.assets/js/13f-blacklist-dealer-management.js?v=20261130-dealer-export-v34-audit"></script>
   <script src="DccLead.assets/js/13g-dealer-whitelist-management.js?v=20261103-import-back"></script>
   <script src="DccLead.assets/js/14-precall-task-import.js"></script>
   <script src="DccLead.assets/js/14a-excellent-config-import.js"></script>
@@ -2445,7 +2519,7 @@
   <script src="DccLead.assets/js/19-nurture-task-page.js?v=20261125-masked-dial-status"></script>
   <script src="DccLead.assets/js/20-manual-agent-workorders-report.js?v=2026102601"></script>
   <script src="DccLead.assets/js/21-ai-test-drive-scheduling.js?v=20261119-docs-organized"></script>
-  <script src="DccLead.assets/js/21-seat-performance-dashboard.js?v=20261119-docs-organized"></script>
+  <script src="DccLead.assets/js/21-seat-performance-dashboard.js?v=20261130-asset-cleanup"></script>
   <script src="DccLead.assets/js/23-employee-report-rebuild.js?v=20261123-employee-metrics"></script>
     <script src="DccLead.assets/js/22-seat-scheduling.js?v=2026110604"></script>
     <script src="DccLead.assets/js/22a-sms-template-import.js?v=2026110604"></script>
@@ -2454,7 +2528,7 @@
   <script src="DccLead.assets/js/39-lead-import.js?v=20261026-pagination"></script>
   <script src="DccLead.assets/js/masked-lead-demo-data.js?v=20261126-ai-handoff-lead"></script>
   <script src="DccLead.assets/js/25b-masked-monitoring.js?v=20261124-followup-outcome"></script>
-  <script src="DccLead.assets/js/25a-masked-lead-intake.js?v=20261126-manual-statistics"></script>
+  <script src="DccLead.assets/js/25a-masked-lead-intake.js?v=20261130-dndc-topic-relocation"></script>
   <script src="DccLead.assets/js/19a-masked-seat-workbench.js?v=20261126-return-contact-restriction"></script>
   <script src="DccLead.assets/js/25-supervisor-nurture-task.js?v=20261125-intent-shared-final"></script>
   <script src="DccLead.assets/js/26-nev-daily-grade-data.js?v=20261111-nev-grade-split"></script>
@@ -2470,8 +2544,9 @@
   <script src="DccLead.assets/js/27-retention-data-config.js?v=20261031-retention-window"></script>
   <script src="DccLead.assets/js/28-ops-ai-testdrive-efficiency.js?v=20261102-confirmed-closeout"></script>
   <script src="DccLead.assets/js/45-global-state-conversion.js?v=20261125-intent-shared-final"></script>
-  <script src="DccLead.assets/js/43-version-prototype-entry.js?v=20261126-v33-page-scope"></script>
+  <script src="DccLead.assets/js/43-version-prototype-entry.js?v=20261130-dealer-export-v34"></script>
 
 <script>document.getElementById('leadSearchLevel').innerHTML = '<option value="">全部</option>' + DccLeadIntent.codes('dispatch').map(code => '<option value="'+code+'">'+escapeHtml(DccLeadIntent.display(code))+'</option>').join('');</script>
+  <script src="DccLead.assets/js/dealer-blacklist-review.js?v=20261130-rule-link"></script>
 </body>
 </html>

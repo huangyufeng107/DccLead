@@ -245,12 +245,12 @@ const nurtureLeadColumns = [
 const carSeriesOptions = ['N6', 'N7', 'NX8', '轩逸', '逍客', '奇骏', '天籁'];
 const channelCodeOptions = Array.from({ length: 10 }, (_, index) => `R${index + 1}`);
 const dealerOptions = [
-  { code: 'DLR-GD-GZ-001', name: '广州东风日产天河店', province: '广东省', city: '广州市', district: '天河区' },
-  { code: 'DLR-GD-SZ-002', name: '深圳东风日产南山店', province: '广东省', city: '深圳市', district: '南山区' },
-  { code: 'DLR-BJ-CY-002', name: '北京东风日产朝阳店', province: '北京市', city: '北京市', district: '朝阳区' },
-  { code: 'DLR-ZJ-HZ-003', name: '杭州东风日产滨江店', province: '浙江省', city: '杭州市', district: '滨江区' },
-  { code: 'DLR-SH-PD-004', name: '上海东风日产浦东店', province: '上海市', city: '上海市', district: '浦东新区' },
-  { code: 'DLR-SC-CD-005', name: '成都东风日产高新店', province: '四川省', city: '成都市', district: '高新区' }
+  { code: 'DLR-GD-GZ-001', name: '广州东风日产天河店', bigRegion: '华南大区', smallRegion: '粤中小区', province: '广东省', city: '广州市', district: '天河区' },
+  { code: 'DLR-GD-SZ-002', name: '深圳东风日产南山店', bigRegion: '华南大区', smallRegion: '粤东小区', province: '广东省', city: '深圳市', district: '南山区' },
+  { code: 'DLR-BJ-CY-002', name: '北京东风日产朝阳店', bigRegion: '华北大区', smallRegion: '京津小区', province: '北京市', city: '北京市', district: '朝阳区' },
+  { code: 'DLR-ZJ-HZ-003', name: '杭州东风日产滨江店', bigRegion: '华东大区', smallRegion: '浙北小区', province: '浙江省', city: '杭州市', district: '滨江区' },
+  { code: 'DLR-SH-PD-004', name: '上海东风日产浦东店', bigRegion: '华东大区', smallRegion: '沪苏小区', province: '上海市', city: '上海市', district: '浦东新区' },
+  { code: 'DLR-SC-CD-005', name: '成都东风日产高新店', bigRegion: '西南大区', smallRegion: '川渝小区', province: '四川省', city: '成都市', district: '高新区' }
 ];
 const reviewUserOptions = [
   { account: 'U10021', name: '张敏', role: '黑名单审核员', department: '线索运营部' },

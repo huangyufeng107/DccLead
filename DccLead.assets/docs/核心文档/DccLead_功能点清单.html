@@ -622,6 +622,7 @@ tr:last-child td { border-bottom: none; }
           <span class="menu-text">黑名单策略</span>
           <span class="menu-count">1</span>
         </button>
+        <button data-tab="dealer-blacklist"><span class="menu-text">经销商黑名单</span><span class="menu-count">1</span></button>
         <button data-tab="dealer-whitelist">
           <span class="menu-text">经销商白名单</span>
           <span class="menu-count">9</span>
@@ -2177,6 +2178,7 @@ tr:last-child td { border-bottom: none; }
     </table></div>
   </div>
 </div>
+<div class="tab-content" id="tab-dealer-blacklist"><div class="table-card"><div class="table-toolbar"><span class="toolbar-title">培育策略 · 经销商黑名单</span><span class="toolbar-count">(1条)</span></div><div class="table-scroll"><table id="table-dealer-blacklist"><thead><tr><th>项目版本号</th><th>变更类型</th><th>平台</th><th>模块</th><th>页面范围</th><th>功能名称</th><th>功能说明</th><th>来源与追溯</th></tr></thead><tbody><tr id="feature-v34-r1"><td>v3.4</td><td><span class="badge-changed">优化</span></td><td>DCC培育 · SaaS平台</td><td>培育策略</td><td>黑白名单配置 → 经销商黑名单</td><td>F-DBL-EXPORT · 底表导出</td><td>按当前筛选导出全部匹配记录，包含大区、小区、省份、城市、添加原因五个字段；完整文件18列，含禁用期限、创建者与更新者；原因保持完整且正确转义，保留长主键格式。<a href="DccLead_功能说明.html#dealer-blacklist-export-rules">规则与验收</a> · <a href="DccLead_页面交互图.html#interaction-dealer-blacklist-export">操作与反馈</a></td><td>用户确认的五字段导出需求<div class="release-doc-links"><a href="DccLead_版本日志.html#v34-release-R1">V34-R1</a></div></td></tr></tbody></table></div></div></div>
 <div class="tab-content" id="tab-dealer-whitelist">
 
   <div class="table-card">

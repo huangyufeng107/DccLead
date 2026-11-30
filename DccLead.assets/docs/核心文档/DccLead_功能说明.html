@@ -876,6 +876,8 @@ details summary:hover { text-decoration: underline; }
                 <div class="sn-sub open" data-sub="bwp-tabs">
           <button class="sn-sub-head" type="button"><svg class="nav-chevron" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false"><path d="m4.5 2.5 3.5 3.5-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>黑白名单配置</button>
           <div class="sn-sub-body">
+<button class="sn-menu" data-tab="tab-dealer-blacklist">经销商黑名单</button>
+<div class="sn-secs" style="display:none" data-for="tab-dealer-blacklist"><a class="sn-sec" href="#dealer-blacklist-export-scope" data-sec="dealer-blacklist-export-scope">范围与数据来源</a><a class="sn-sec" href="#dealer-blacklist-export-rules" data-sec="dealer-blacklist-export-rules">底表导出与验收</a></div>
 <button class="sn-menu" data-tab="tab-9-dealer-whitelist">经销商白名单</button>
         <div class="sn-secs" style="display:none" data-for="tab-9-dealer-whitelist">
           <a class="sn-sec" href="#tab-9-dwl-scope" data-sec="tab-9-dwl-scope">项目范围</a>
@@ -2741,6 +2743,14 @@ details summary:hover { text-decoration: underline; }
 <!-- ============================================================ -->
 <!-- TAB 9: 培育策略-经销商白名单（v2.5 新增） -->
 <!-- ============================================================ -->
+<div class="tab-panel" id="tab-dealer-blacklist">
+<div class="section" id="dealer-blacklist-export-scope"><div class="section-title">经销商黑名单 · 底表导出</div><p>入口：培育策略 → 黑白名单配置 → 经销商黑名单 → 导出数据。运营核对黑名单经销商的区域归属及添加依据，在同一份文件中读取区域与添加原因。</p><p>大区、小区、省份、城市按经销商编码关联经销商主数据；添加原因读取当前黑名单记录。导出为只读操作，不修改黑名单属性、期限、分配或下发规则，不扩展列表展示和编辑字段。</p><p>当前本地原型的数据源为 dealerOptions 与 blacklistDealers。正式环境由经销商主数据及黑名单服务承接；实际接口地址、权限和生产字段映射需实施联调，不将示例数据当作已对接服务。</p></div>
+<div class="section" id="dealer-blacklist-export-rules"><div class="section-title">F-DBL-EXPORT · 导出规则与验收</div><p>导出当前筛选条件下全部匹配记录，不受当前分页大小限制。UTF-8 带 BOM 的 CSV，文件名为“经销商黑名单_日期.csv”。有数据时提示导出条数；无结果时提示“当前筛选条件下没有可导出的数据”，不生成空文件。</p><div class="table-wrap"><table><thead><tr><th>字段</th><th>数据来源</th><th>输出规则</th></tr></thead><tbody>
+<tr><td>大区</td><td>经销商主数据 bigRegion</td><td rowspan="4">按黑名单记录的经销商编码匹配主数据；字段未维护时输出“未维护”，编码无匹配时输出“-”。不根据名称或地址推算区域。</td></tr>
+<tr><td>小区</td><td>经销商主数据 smallRegion</td></tr><tr><td>省份</td><td>经销商主数据 province</td></tr><tr><td>城市</td><td>经销商主数据 city</td></tr>
+<tr><td>添加原因</td><td>当前黑名单记录 reason</td><td>输出完整内容；未填写时为空。逗号、双引号、换行按 CSV 格式转义，保持单个字段完整。</td></tr>
+<tr><td>禁用期限</td><td>黑名单记录 expireAt</td><td>赛马属性输出禁用截止日期；永久属性无期限，输出空值。</td></tr><tr><td>创建者</td><td>黑名单记录 createOperator</td><td>输出原创建者；后续编辑不覆盖，缺失为空。</td></tr><tr><td>更新者</td><td>黑名单记录 updateOperator</td><td>输出最近更新者，缺失为空。</td></tr></tbody></table></div><p><strong>完整列序：</strong>序号、主键ID、经销商编码、经销商名称、大区、小区、省份、城市、关联车系、属性类型、添加类型、禁用期限、添加原因、ETL更新时间、创建者、创建时间、更新者、更新时间（共 18 列）。</p><p>其余列沿用既有导出口径：19 位主键以 Excel 可识别的文本格式输出；多车系使用“、”连接；永久属性输出“永久”，赛马属性沿用导出名称“临时”；保留原添加来源及各时间字段。</p><div class="note">验收：五个字段、禁用期限、创建者和更新者均与原始记录一致；每行 18 列；筛选后导出全部匹配记录；原因中的逗号、引号和换行不造成错列；空结果不生成文件并提示用户。</div>
+<p>验收用例：TC-DBL-01 五字段、禁用期限及创建／更新者逐行对应；TC-DBL-02 页面编辑原因后导出；TC-DBL-03 筛选与跨分页导出；TC-DBL-04 区域或原因缺失；TC-DBL-05 空结果；TC-DBL-06 材料导航与 v3.3 隔离。各用例从实际 DccLead 文件入口执行。</p><p><a href="DccLead_功能点清单.html#feature-v34-r1">功能清单</a> · <a href="DccLead_页面交互图.html#interaction-dealer-blacklist-export">操作与反馈</a> · <a href="DccLead_版本日志.html#v34-release-R1">变更追溯</a> · <a href="../../../DccLead.html?prototypePage=dealer-blacklist#dcc-prototype" target="_blank" rel="noopener">打开原型</a></p></div></div>
 <div class="tab-panel" id="tab-9-dealer-whitelist">
 
 <!-- 一. 项目范围 -->

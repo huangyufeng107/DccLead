@@ -19,6 +19,7 @@
     'tianwang-manual': () => manual('tianwang-manual-dispatch'),
     'tianwang-ai': () => ai('tianwang-ai-dispatch'),
     'blacklist-policy': () => showBlacklistPolicyPage(),
+    'dealer-blacklist': () => { showBlacklistPolicyPage(); switchBlacklistTab('blacklist-dealer-list'); },
     whitelist: () => { showBlacklistPolicyPage(); switchBlacklistTab('dealer-whitelist-list'); },
     tasks: () => showNurtureTaskPage(),
     'masked-seat-workbench': () => {

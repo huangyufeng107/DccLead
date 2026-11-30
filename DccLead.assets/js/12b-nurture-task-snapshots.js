@@ -703,7 +703,7 @@ function sortTasksByCreatedAtDesc(tasks) {
   return [...tasks].sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || ''), 'zh-CN', { numeric: true }));
 }
 
-function renderTaskOverview(tasks) {
+function renderLeadTaskOverview(tasks) {
   const latestTask = sortTasksByCreatedAtDesc(tasks)[0];
   const processingCount = tasks.filter(task => task.systemStatus === '处理中').length;
   const processedCount = tasks.filter(task => task.systemStatus === '已处理').length;

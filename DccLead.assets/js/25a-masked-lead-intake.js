@@ -741,7 +741,7 @@
       </div>` : '';
       get('#masked-detail-subtitle').textContent = '培育任务 / 抖音掩码留资 / ' + (row.task || row.original);
       const handoffQuery = row.local ? { mode: 'local', keyword: row.dispatch } : { keyword: row.original };
-      get('[data-handoff-link]').href = 'DNDC线索中心_抖音接口交接查询.html?' + new URLSearchParams(handoffQuery);
+      get('[data-handoff-link]').href = 'DccLead.assets/docs/专题资料/DNDC线索中心_抖音接口交接查询.html?' + new URLSearchParams(handoffQuery);
       detail.querySelector('.lead-summary-grid').innerHTML = fields.map(([label,value]) => `
         <div class="lead-summary-item"><div class="lead-summary-label">${label}</div>
         <div class="lead-summary-value">${value}</div></div>`).join('');
