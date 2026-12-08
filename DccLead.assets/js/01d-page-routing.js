@@ -198,6 +198,7 @@ function switchManualAiConfigTab(tab) {
     'manual-unconverted-config': '总部冷线索配置',
     'follow-count-config': '跟进次数配置',
     'precall-task-config': '推送预外呼配置',
+    'caller-number-sync': '主叫号码同步',
     'alicti-predict-precall-config': 'AliCti预测外呼配置',
     'next-visit-precall-config': '回访预外呼配置',
     'return-visit-order-config': '回访工单配置',
@@ -216,6 +217,9 @@ function switchManualAiConfigTab(tab) {
   setPolicyContentVisible(false);
   if (tab === 'frequent-intent-policy') {
     document.getElementById('frequentIntentPolicyPage').classList.add('show');
+  } else if (tab === 'caller-number-sync') {
+    document.getElementById('callerNumberSyncPage').classList.add('show');
+    renderCallerNumberSyncPage();
   } else if (tab === 'tianwang-manual-dispatch') {
     document.getElementById('tianwangManualDispatchConfigPage').classList.add('show');
     renderTianwangPaidDispatchConfig('manual');

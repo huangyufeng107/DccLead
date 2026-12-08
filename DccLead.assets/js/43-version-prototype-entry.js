@@ -16,6 +16,7 @@
     scheduling: () => showSchedulingPage('schedule-management'),
     alicti: () => manual('alicti-predict-precall-config'),
     'manual-config': () => manual('frequent-intent-policy'),
+    'caller-number-sync': () => manual('caller-number-sync'),
     'tianwang-manual': () => manual('tianwang-manual-dispatch'),
     'tianwang-ai': () => ai('tianwang-ai-dispatch'),
     'blacklist-policy': () => showBlacklistPolicyPage(),
@@ -29,6 +30,12 @@
     },
     'masked-lead-intake': () => { showNurtureTaskPage(); window.__switchNurtureMainTab('masked_intake'); },
     'test-drive': () => showTestDriveSchedulingPage(),
+    'test-drive-t3': () => {
+      showNurtureTaskPage();
+      window.__switchNurtureMainTab('my_task');
+      window.openT3TestDriveWorkbench();
+    },
+    'test-drive-workorders': () => openManualTestDriveAppointmentLeadPage(),
     'test-drive-report': () => showReportsPage('AI试驾排程效能看板'),
     'nev-daily': () => showReportsPage('总部NEV日报'),
     'nurture-report': () => showReportsPage('总部培育报表'),

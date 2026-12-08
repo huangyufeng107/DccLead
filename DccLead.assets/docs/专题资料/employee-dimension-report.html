@@ -159,6 +159,10 @@ details.docs[open] summary .arr{transform:rotate(90deg)}
   .topbar-right{margin-left:0}
 }
 @media (max-width:520px){.kpis{grid-template-columns:1fr 1fr}.metric-grid{grid-template-columns:1fr}.fgrid{grid-template-columns:1fr}.kpi .kv{font-size:24px}}
+
+/* 图表画布保留旧宽度时，网格卡片仍应允许缩窄，再由图表响应窗口重绘。 */
+.g-charts .card { min-width: 0; }
+.g-charts .chart { min-width: 0; max-width: 100%; }
 </style>
 
 <style id="dcc-employee-report-skin">

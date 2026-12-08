@@ -2,11 +2,11 @@
   const minute = 60_000;
   const hour = 60 * minute;
   const day = 24 * hour;
-  const defaults = {firstWarning: 30, firstOverdue: 120, idle: 1440, expiry: 1440, urgentExpiry: 120};
+  const defaults = {firstWarning: 30, firstOverdue: 120, idle: 1440};
   const settingsKey = 'dcc.masked-monitoring.settings';
   const validSettings = values => values && Object.keys(defaults).every(key =>
     Number.isSafeInteger(values[key]) && values[key] > 0 && values[key] <= 525600
-  ) && values.firstWarning < values.firstOverdue && values.urgentExpiry < values.expiry;
+  ) && values.firstWarning < values.firstOverdue;
 
   function settings() {
     try {
@@ -27,7 +27,7 @@
   }
   const types = {
     first: '首跟超时', waiting: '待首跟提醒', callback: '回访逾期', idle: '长时间未跟进',
-    expiry: '即将失效', expired: '隐私号已失效', blocked: '取号异常'
+    blocked: '取号异常'
   };
   const timestamp = value => /^\d{4}-\d{2}-\d{2} \d{2}:/.test(value || '')
     ? Date.parse(value.replace(' ', 'T') + '+08:00') : typeof value === 'number' ? value : Date.parse(value);
@@ -47,16 +47,6 @@
     return Math.max(0, signedTime(end) - signedTime(start));
   };
 
-  function privacyAlert(row, now, state, limits = settings()) {
-    const expiry = timestamp(row.privacy?.expiresAtRaw || row.privacy?.expiresAt);
-    if (row.followupComplete) return null;
-    if (state === 'expired' || expiry <= now) return {type: 'expired', priority: 0, at: expiry};
-    if (state === 'available' && expiry - now <= limits.expiry * minute) {
-      return {type: 'expiry', priority: expiry - now <= limits.urgentExpiry * minute ? 0 : 2, at: expiry};
-    }
-    return null;
-  }
-
   function followupTimes(row) {
     const history = row.manualFollowupHistory || (row.manualFollowup ? [row.manualFollowup] : []);
     const visits = history.filter(visit => visit.contactStatus && visit.contactStatus !== 'not_called')
@@ -74,11 +64,9 @@
     const start = Number.isFinite(assigned) && Number.isFinite(ready) ? nextShiftStart(Math.max(assigned, ready)) : NaN;
     const latency = Number.isFinite(first) && Number.isFinite(start) ? elapsedOnShift(start, first) : NaN;
     const task = {row, now, state, assigned, start, latency, first, last, expiry, waiting: elapsedOnShift(start, now), alerts: []};
-    const privacyRisk = privacyAlert(row, now, state, limits);
-    if (privacyRisk) task.alerts.push(privacyRisk);
-    if (row.followupComplete || ['pending', 'timed_out', 'passed'].includes(row.followupVerification?.status)) return task;
+    if (row.followupComplete || ['pending', 'timed_out', 'waiting_provider', 'passed'].includes(row.followupVerification?.status)) return task;
     const add = (type, priority, at) => task.alerts.push({type, priority, at});
-    if (['failed', 'timeout', 'not_received'].includes(state)) add('blocked', 1);
+    if (['failed', 'timeout', 'not_received', 'expired'].includes(state)) add('blocked', 1);
     if (state !== 'available') return task;
 
     const planned = timestamp(row.manualFollowup?.nextVisitAt);
@@ -117,5 +105,5 @@
     return minutes ? minutes + ' 分钟' : '不足 1 分钟';
   }
 
-  window.maskedMonitoring = { task, efficiency, types, duration, privacyAlert, settings, saveSettings, validSettings, timestamp };
+  window.maskedMonitoring = { task, efficiency, types, duration, settings, saveSettings, validSettings, timestamp, followupTimes };
 })();

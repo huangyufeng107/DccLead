@@ -15,7 +15,7 @@
       title: '首跟提醒', unit: '分钟',
       purpose: '提醒坐席尽快做第一次跟进。达到设定时间还没有首跟记录，预警清单就显示「待首跟提醒」。',
       example: '默认 30 分钟。9:00 上班时接到一条可拨线索，9:30 还没有首跟记录就提醒。',
-      note: '从派单和隐私号可拨两者较晚的时间开始，只累计在班时间。未首跟转派后，新坐席重新计时。'
+      note: '从派单和虚拟号可拨两者较晚的时间开始，只累计在班时间。未首跟转派后，新坐席重新计时。'
     },
     firstOverdue: {
       title: '首跟超时', unit: '分钟',
@@ -28,23 +28,70 @@
       purpose: '找出已有跟进记录、还在待处理且没有约下次回访的线索。从最近一次跟进起，达到设定时间仍没有新记录，就显示「长时间未跟进」。',
       example: '默认 1440 分钟（24 小时）。周一 10:00 跟进后没约下次，周二 10:00 仍无新记录就预警。',
       note: '已约回访的线索按约定时间判断，到点还没有本次回访记录就标为「回访逾期」。'
-    },
-    expiry: {
-      title: '隐私号临期', unit: '提前分钟',
-      purpose: '让主管提前看到即将失去外拨机会的任务。剩余时间进入设定范围后，预警清单显示「即将失效」。',
-      example: '默认提前 1440 分钟（24 小时）。周五 15:00 失效，周四 15:00 就进入预警清单。',
-      note: '按实际失效时间倒推，休息时段也继续倒计时。'
-    },
-    urgentExpiry: {
-      title: '隐私号加急', unit: '提前分钟',
-      purpose: '提示主管和坐席优先处理快到期的线索。触发后，主管预警加急，坐席列表和任务跟进区显示红色提示。',
-      example: '默认提前 120 分钟（2 小时）。隐私号 15:00 失效，13:00 起显示加急。',
-      note: '客户没接且任务仍在待跟进时继续提醒，到期后显示「隐私号已失效」并禁用外拨。加急时间须短于临期时间。'
     }
   };
-  const { headquarters, date: demoDate, phone: demoPhone, smartcode: demoSmartcode } = window.maskedLeadDemo;
+  const { headquarters, date: demoDate, phone: demoPhone, smartcode: demoSmartcode, smartCodeProfile } = window.maskedLeadDemo;
   const phone = row => row.local ? row.maskedPhone : demoPhone(row);
+  const confirmedContacts = new WeakMap();
+  const phoneWaitReason = '20分钟内未取得有效手机号，请继续跟进。';
+  function archivePhoneWait(row) {
+    if (!row.followupPhoneWait) return;
+    (row.phoneWaitHistory ||= []).push({...row.followupPhoneWait, supersededAt:new Date().toISOString()});
+    delete row.followupPhoneWait;
+  }
+  function startPhoneWait(row, submissionId) {
+    archivePhoneWait(row);
+    observePlatformPhone(row);
+    if (row.followupVerification?.status === 'failed') delete row.followupVerification;
+    const submittedAt = new Date().toISOString();
+    row.followupPhoneWait = {id: submissionId, submissionId, status:'waiting_provider', hasCandidate:false,
+      submittedAt, deadline:new Date(Date.parse(submittedAt) + 20 * 60 * 1000).toISOString(), owner:row.owner,
+      needsSupervisor:false, original:row.original, association:row.association};
+    row.followupComplete = false;
+    return row.followupPhoneWait;
+  }
+  function settlePhoneWait(row, now = Date.now()) {
+    const wait = row.followupPhoneWait;
+    if (row.local || wait?.status !== 'waiting_provider' || Date.parse(wait.deadline) > now) return false;
+    wait.status = 'expired'; wait.expiredAt = new Date(now).toISOString();
+    wait.needsSupervisor = wait.ownerAvailable === false;
+    wait.reason = phoneWaitReason;
+    row.followupComplete = false;
+    return true;
+  }
+
+  function observePlatformPhone(row) {
+    row.platformPhoneReturn ||= {status:'no_valid_return',records:[],canViewPlaintext:true};
+  }
+  function recordPlatformPhone(row, event) {
+    observePlatformPhone(row);
+    const audit = row.platformPhoneReturn;
+    const record = {eventId:crypto.randomUUID(), receivedAt:new Date().toISOString(),source:'懂车帝 DCC 回传',
+      ...event, phone:event.valid ? event.phone : null};
+    audit.records = [...(audit.records || []), record];
+    const latest = audit.records.filter(item => item.valid).at(-1);
+    Object.assign(audit, latest ? {status:'valid_received',phone:latest.phone,receivedAt:latest.receivedAt,
+      source:latest.source,adoption:latest.adoption,reason:latest.reason} : {status:'no_valid_return'});
+  }
+  const platformPhoneReturn = row => row.platformPhoneReturn || {status:'unknown',records:[]};
+  function contactPhone(row) {
+    const verification = row.testDriveRequest?.verification || row.followupVerification;
+    return row.finalContactPhone?.phone || confirmedContacts.get(row)
+      || (verification?.status === 'passed' ? verification.fullNumber || verification.maskedPhone : '')
+      || row.testDrive?.maskedPhone || '';
+  }
+  function virtualPhone(row) {
+    const number = row.privacy?.number;
+    // The static fixtures use a fixed middle segment for their synthetic virtual numbers.
+    return !row.local && number ? number.replace('****', '0000') : number;
+  }
   const smartcode = row => row.local ? row.smartcode : demoSmartcode(row);
+  const handoffUrl = row => 'DccLead.assets/docs/专题资料/DNDC线索中心_抖音接口交接查询.html?' + new URLSearchParams(
+    row.local ? {mode:'local',keyword:row.dispatch} : {keyword:row.original}
+  );
+  const seatTaskUrl = row => 'DccLead.html?' + new URLSearchParams({
+    prototypePage:'masked-seat-workbench',maskedTask:row.task,maskedSeat:row.owner,...(row.local ? {dccMode:'local'} : {})
+  });
   const localTime = new Intl.DateTimeFormat('sv-SE', {
     timeZone: 'Asia/Shanghai', dateStyle: 'short', timeStyle: 'medium'
   });
@@ -67,7 +114,7 @@
     }
     if (record.status === 'replayed') events.push(['09:12:20', '收到重复派送', '沿用原总部任务编号 ' + record.task]);
     if (record.privacy) {
-      events.push([record.time, '自动申请隐私号', '按原推送 ID ' + record.original + ' 申请']);
+      events.push([record.time, '自动申请虚拟号', '按原推送 ID ' + record.original + ' 申请']);
       if (record.privacy.status !== 'processing') {
         events.push([record.time, '取号结果', privacyLabels[record.privacy.status]]);
       }
@@ -82,7 +129,8 @@
     return events;
   };
 
-  const scopes = { new: '新任务分配', old: '旧任务分配', overdue: '逾期任务分配', todo: '待跟进', stats: '人工任务统计', errors: '接单异常' };
+  const assignmentScopes = { new: '新任务分配', old: '旧任务分配', overdue: '逾期任务分配' };
+  const scopes = { ...assignmentScopes, stats: '人工任务统计', errors: '接单异常' };
   const receivedAt = row => row.local ? row.receivedAt : demoDate + ' ' + row.time;
   const routingLabels = {
     ai: 'AI跟进', manual: '人工待分配', unmatched: '未命中 · 待人工分配',
@@ -101,7 +149,8 @@
   const taskColumns = [
     ['任务编码', row => row.task], ['线索编码', row => row.original],
     ['上次跟进坐席账号', row => row.previousAgent], ['上次跟进坐席名称', row => agents[row.previousAgent]],
-    ['客户姓名', row => row.name], ['性别', row => row.gender], ['联系电话', phone],
+    ['客户姓名', row => row.name], ['性别', row => row.gender],
+    ['联系电话', contactPhone], ['原始掩码号', phone],
     ['意向车系', row => row.intentSeriesName],
     ['线索类型', row => row.type], ['线索来源', row => row.entry],
     ['SMARTCODE', smartcode], ['渠道编码', row => row.channel],
@@ -114,38 +163,82 @@
     ['油电类型', row => row.power], ['车系 ID', row => row.series],
     ['原报文有效意向门店 ID', row => row.intentionStore], ['送池门店 ID', row => row.store], ['接单结果', row => statuses[row.status][0]]
   ];
+  const dateLabel = value => Number.isFinite(value) ? localTime.format(new Date(value)) : '';
+  const firstFollowup = row => monitoring.followupTimes(row).first;
+  const assignmentStatus = row => {
+    if (row.followupComplete) return '已完成';
+    settlePhoneWait(row);
+    if (row.followupPhoneWait?.needsSupervisor) return '待组长处理';
+    if (row.followupPhoneWait?.status === 'waiting_provider') return '等待明文手机号';
+    if (row.testDriveRequest || ['pending', 'waiting_provider', 'timed_out', 'passed'].includes(row.followupVerification?.status)) return '已冻结';
+    if (row.manualFollowup?.result === 'candidate' && !row.followupVerification) return '核验结果待核对';
+    if (row.status === 'pending') return '接单待核对';
+    return row.owner ? '待跟进' : '待分配';
+  };
+  const callStates = new Map([
+    ['connected', '已接通'], ['no_answer', '无人接听'], ['busy', '忙音/秘书台'], ['invalid', '空号']
+  ]);
+  const latestContact = row => (row.manualFollowupHistory || [row.manualFollowup])
+    .map(visit => callStates.get(visit?.contactStatus)).find(Boolean);
+  const scColumns = ['落地平台', '媒体名称', '大项目名称']
+    .map((label, index) => [label, row => smartCodeProfile(smartcode(row))[index]]);
+  const followupColumns = [
+    ['当前任务状态', assignmentStatus],
+    ['是否已首跟', row => Number.isFinite(firstFollowup(row)) ? '是' : row.previousAgent || row.manualFollowup ? '' : '否'],
+    ['实际首跟时间', row => dateLabel(firstFollowup(row))],
+    ['上次回访时间', row => dateLabel(monitoring.timestamp(row.manualFollowup?.visitedAt))],
+    ['下次回访时间', row => dateLabel(monitoring.timestamp(row.manualFollowup?.nextVisitAt))],
+    ['电话接听状态', latestContact]
+  ];
   const privacyLabels = {
     processing: '取号中', available: '可拨', failed: '取号失败', timeout: '超时待核对',
-    not_received: '已确认未取号', expired: '已失效'
+    not_received: '已确认未取号', expired: '号码不可用'
   };
-  const privacyStatus = row => row.privacy?.status === 'available'
+  const demoRenewalLead = 24 * 60 * 60 * 1000;
+  function renewDemoPrivacy(row) {
+    if (!row.local && !row.followupComplete && row.privacy?.number && ['available', 'expired'].includes(row.privacy.status)
+        && monitoring.timestamp(row.privacy.expiresAtRaw || row.privacy.expiresAt) <= Date.now() + demoRenewalLead) {
+      const expires = new Date(Date.now() + 90 * demoRenewalLead);
+      const tail = (Number(row.privacy.number.slice(-4)) + 1) % 10000;
+      Object.assign(row.privacy, {status: 'available', number: '170****' + String(tail).padStart(4, '0'),
+        expiresAt: localTime.format(expires), expiresAtRaw: expires.toISOString()});
+    }
+  }
+  const privacyStatus = row => {
+    renewDemoPrivacy(row);
+    return row.privacy?.status === 'available'
     && monitoring.timestamp(row.privacy.expiresAtRaw || row.privacy.expiresAt) <= Date.now() ? 'expired' : row.privacy?.status;
+  };
   const privacyColumns = [
-    ['隐私号', row => row.privacy?.number], ['隐私号失效截止时间', row => row.privacy?.expiresAt],
-    ['隐私号状态', row => privacyLabels[privacyStatus(row)] || '待取号']
+    ['虚拟号', virtualPhone], ['虚拟号有效期至', row => row.privacy?.expiresAt],
+    ['虚拟号状态', row => privacyLabels[privacyStatus(row)] || '待取号']
   ];
-  const columns = [...taskColumns.slice(0, 2), ['跟进方式', routingLabel], ...taskColumns.slice(2), ...intakeColumns, ...privacyColumns];
+  const columns = [
+    ...taskColumns.slice(0, 2), ['跟进方式', routingLabel], ...followupColumns.slice(0, 2),
+    privacyColumns[2], intakeColumns[2], ...followupColumns.slice(2),
+    ...taskColumns.slice(2), ...scColumns, ...intakeColumns.filter((_, index) => index !== 2), ...privacyColumns.slice(0, 2)
+  ];
   const byColumn = Object.fromEntries(columns);
   const displayField = (row, label, value) => value ||
     (label === '坐席账号' && row.task && row.routing?.state !== 'ai' ? '未分配' : '—');
   const quickFilters = [
-    ['客户姓名', byColumn['客户姓名'], 'text'], ['联系电话', phone, 'text'], ['意向车系']
+    ['客户姓名', byColumn['客户姓名'], 'text'], ['联系电话', byColumn['联系电话'], 'text'], ['意向车系']
   ];
   const advancedFilters = [
-    ['线索来源'], ['渠道编码'], ['初始意向级别'], ['坐席账号'], ['跟进方式'],
+    ['线索来源'], ['渠道编码'], ['初始意向级别'], ['跟进方式'],
     ['分配规则'], ['是否有上次坐席跟进', row => row.previousAgent ? '是' : '否'],
     ['留资时间', byColumn['留资时间'], 'date'],
     ['意向专营店'], ['油电类型'], ['任务接收时间', receivedAt, 'date'],
+    ['当前任务状态'], ['是否已首跟'], ['电话接听状态'], ['下次回访时间', byColumn['下次回访时间'], 'date'],
+    ...scColumns.map(([label]) => [label]),
     ['入池关联标识', byColumn['入池关联标识'], 'text']
   ];
   const filtersList = [...quickFilters, ...advancedFilters];
-  const todoColumns = ['任务编码', '线索编码', '客户姓名', '联系电话', '意向车系', '坐席账号',
-    '隐私号状态', '隐私号失效截止时间'];
   const privacyTones = { available: 'success', processing: 'info', timeout: 'warning', failed: 'danger', expired: 'danger' };
   const optionDefaults = { 坐席账号: Object.keys(agents), 初始意向级别: DccLeadIntent.codes('high'), 分配规则: ['人工分配'] };
 
   function readIntake(snapshot) {
-    const {lead, taskId, dccTaskId, receiptStatus, receiptReason, events, owner, assignedAt, followupComplete, noPhoneReturn, followupVerification, manualFollowup, manualFollowupHistory, manualFollowupCount, firstFollowupAt, privacy, routing} = snapshot;
+    const {lead, taskId, dccTaskId, receiptStatus, receiptReason, events, owner, assignedAt, followupComplete, noPhoneReturn, followupVerification, followupDispatch, followupPhoneWait, platformPhoneReturn, finalContactPhone, manualFollowup, manualFollowupHistory, manualFollowupCount, firstFollowupAt, privacy, routing} = snapshot;
     const accepted = receiptStatus === 'accepted';
     const recovered = events.some(event => event.kind === 'acceptance_checked' && event.status === 'accepted');
     const replayed = events.some(event => event.kind === 'duplicate_intake');
@@ -154,12 +247,12 @@
     const titles = {
       dispatch_sent: '收到临时池派单', dcc_task_created: '建单成功', acceptance_returned: '接单回执',
       acceptance_checked: '核对接单结果', duplicate_intake: '收到重复推送',
-      privacy_requested: '自动申请隐私号', privacy_result: '取号结果', privacy_checked: '核对取号结果', dcc_no_phone_returned: '未取得手机号，已退回临时池', dcc_task_transferred: '主管转派'
+      privacy_requested: '自动申请虚拟号', privacy_result: '取号结果', privacy_checked: '核对取号结果', privacy_renewed: '取得新虚拟号', dcc_no_phone_returned: '未取得手机号，已退回临时池', dcc_task_transferred: '主管转派'
     };
     const log = events.map(event => [
       localTime.format(new Date(event.at)), titles[event.kind],
       event.kind === 'dcc_task_transferred' ? displayOwner(event.fromOwner) + ' → ' + displayOwner(event.owner)
-        : event.receiverTaskId || event.reason || (event.kind === 'privacy_requested'
+        : event.receiverTaskId || event.reason?.replaceAll('隐私号', '虚拟号') || (event.kind === 'privacy_requested'
         ? `第 ${event.attempt} 次请求 · 原推送 ID ${event.originalPushId}`
         : event.kind === 'duplicate_intake' ? '沿用原接单记录' : taskId)
     ]);
@@ -171,7 +264,8 @@
       association: lead.associationId, dispatch: taskId, status, reason: receiptReason,
       entry: lead.entry, channel: lead.rChannel, power: lead.powerType, series: lead.carSeriesId,
       intentionStore: lead.originalIntentionStoreId, store: lead.storeId, maskedPhone: lead.maskedPhone,
-      owner, routing, assignedAtRaw: assignedAt, assignedAt: assignedAt ? localTime.format(new Date(assignedAt)) : '', followupComplete, noPhoneReturn, followupVerification, manualFollowup, manualFollowupHistory, manualFollowupCount, firstFollowupAt,
+      owner, routing, assignedAtRaw: assignedAt, assignedAt: assignedAt ? localTime.format(new Date(assignedAt)) : '', followupComplete, noPhoneReturn, followupVerification, followupDispatch, followupPhoneWait, platformPhoneReturn, finalContactPhone, manualFollowup, manualFollowupHistory, manualFollowupCount, firstFollowupAt,
+      storeHandoffAttempts: snapshot.storeHandoffAttempts,
       privacy: privacy ? {...privacy, availableAt: privacyReady?.at, expiresAtRaw: privacy.expiresAt,
         expiresAt: privacy.expiresAt ? localTime.format(new Date(privacy.expiresAt)) : ''} : null,
       smartcode: lead.smartcode, receivedAt: firstDispatch ? localTime.format(new Date(firstDispatch.at)) : '—', events: log
@@ -193,9 +287,17 @@
     && row.routing?.state !== 'ai' && !row.followupComplete);
   window.dccMaskedWorklist = {
     agents,
+    startPhoneWait, settlePhoneWait, archivePhoneWait, phoneWaitReason,
+    observePlatformPhone, recordPlatformPhone, platformPhoneReturn,
     phone,
+    contactPhone,
+    virtualPhone,
+    setConfirmedContact: (row, number) => confirmedContacts.set(row, number),
     smartcode,
+    handoffUrl,
+    seatTaskUrl,
     privacyStatus,
+    demoRenewalLead,
     privacyLabels,
     privacyTones,
     pendingFollowup,
@@ -211,7 +313,7 @@
     const routingRules = localWorkspace || poolTask ? [] : compileMaskedIntakeRules();
     const records = localWorkspace || poolTask ? [] : headquarters;
     if (!localWorkspace && !poolTask) {
-      records.filter(row => row.task && !row.owner).forEach(row => {
+      records.filter(row => row.task && !row.owner && !row.aiHandoff).forEach(row => {
         row.routing = evaluateMaskedIntakeRules(routingRules, {
           ...row, smartcode: smartcode(row), dealer: row.intentionStore || '无意向门店'
         }, receivedAt(row));
@@ -227,13 +329,17 @@
     let statisticsStatus = '';
     const today = () => localWorkspace ? localTime.format(new Date()).slice(0, 10) : demoDate;
     let scope = 'new';
-    const criteria = { tasks: new FormData(), todo: new FormData(), errors: new FormData() };
+    const criteria = { tasks: new FormData(), errors: new FormData() };
+    const taskState = () => criteria.tasks.get('taskState') || 'unassigned';
     let page = 1;
     let size = 10;
     let targets = [];
     let sort = '任务接收时间';
     let direction = 'desc';
-    const hiddenColumns = new Set();
+    const columnPreferences = new Map();
+    const visibleColumn = label => columnPreferences.get(label) ?? (
+      label !== '电话接听状态' && (scope !== 'new' || taskState() !== 'unassigned' || !['实际首跟时间', '上次回访时间', '下次回访时间'].includes(label))
+    );
     const selected = new Set();
     const counts = {};
     const get = selector => root.querySelector(selector);
@@ -255,37 +361,33 @@
     root.innerHTML = `
       <main class="masked-intake" aria-label="抖音掩码留资">
         <nav class="strategy-config-tabs show" aria-label="任务分配分类">
-          ${Object.entries(scopes).filter(([key]) => !poolTask || !['todo', 'stats'].includes(key)).map(([key,label]) => `<button class="strategy-config-tab" type="button" data-scope="${key}">${label}</button>`).join('')}
+          ${Object.entries(scopes).filter(([key]) => !poolTask || key !== 'stats').map(([key,label]) => `<button class="strategy-config-tab" type="button" data-scope="${key}">${label}</button>`).join('')}
+          <a class="strategy-config-tab" href="../产品方案/抖音掩码系统改造执行方案/90天临时方案.html#demo/same-store/dcc" target="_blank" rel="noopener">同门店中止交接演示 ↗</a>
         </nav>
         <form class="filter-row masked-intake-filters"><div class="lead-search-panel">
           <div class="lead-search-title">筛选查询</div>
-          <div class="lead-search-grid compact">
+          <div class="lead-search-grid compact${poolTask ? '' : ' has-task-state'}">
           <div class="search-field"><label for="masked-task">任务编码</label><input id="masked-task" class="lead-input" name="task" placeholder="请输入任务编码" autocomplete="off"></div>
           <div class="search-field"><label for="masked-original">线索编码</label><input id="masked-original" class="lead-input" name="original" placeholder="请输入线索编码" autocomplete="off"></div>
           ${quickFilters.map(renderFilter).join('')}
+          ${poolTask ? '' : `<label class="search-field"><span class="masked-filter-label">任务状态</span>
+            <select class="lead-select" name="taskState" aria-label="任务状态"><option value="unassigned">待分配</option><option value="todo">待跟进</option><option value="all">全部</option></select></label>`}
             <div class="lead-search-actions">
               <button class="btn-add" type="submit">查询</button><button class="btn-secondary" type="reset">重置</button>
             </div>
           </div>
           <details class="lead-search-more"><summary>更多筛选</summary><div class="lead-search-grid masked-intake-more">
+            ${poolTask ? renderFilter(['坐席账号']) : `
+              <label class="search-field"><span class="masked-filter-label">查询范围</span><select class="lead-select" name="category"><option value="">当前分类</option><option value="all">全部分类</option></select></label>
+              <label class="search-field"><span class="masked-filter-label">坐席账号</span><select class="lead-select" name="owner"><option value="">全部坐席</option>${ownerOptions}</select></label>
+              <label class="search-field"><span class="masked-filter-label">虚拟号状态</span><select class="lead-select" name="privacy">
+                <option value="">全部状态</option><option value="waiting">待取号</option>
+                ${Object.entries(privacyLabels).map(([value,label])=>`<option value="${value}">${label}</option>`).join('')}
+              </select></label>
+              <label class="search-field" data-transfer-filter><span class="masked-filter-label">转派状态</span>
+                <select class="lead-select" name="transferability"><option value="">全部状态</option><option value="eligible">仅看可转派</option></select></label>`}
             ${advancedFilters.map(renderFilter).join('')}
           </div></details>
-        </div></form>
-        <form class="filter-row masked-todo-filters" hidden><div class="lead-search-panel">
-          <div class="lead-search-title">筛选查询</div>
-          <div class="lead-search-grid masked-todo-grid">
-            <label class="search-field"><span class="masked-filter-label">任务编码</span><input class="lead-input" name="task" placeholder="请输入任务编码"></label>
-            <label class="search-field"><span class="masked-filter-label">线索编码</span><input class="lead-input" name="original" placeholder="请输入线索编码"></label>
-            <label class="search-field"><span class="masked-filter-label">坐席账号</span><select class="lead-select" name="owner"><option value="">全部坐席</option>${ownerOptions}</select></label>
-            <label class="search-field"><span class="masked-filter-label">隐私号状态</span><select class="lead-select" name="privacy">
-              <option value="">全部状态</option><option value="waiting">待取号</option>
-              ${Object.entries(privacyLabels).map(([value,label])=>`<option value="${value}">${label}</option>`).join('')}
-            </select></label>
-            <label class="search-field" data-transfer-filter><span class="masked-filter-label">转派状态</span>
-              <select class="lead-select" name="transferability"><option value="">全部待跟进</option><option value="eligible">仅看可转派</option></select>
-            </label>
-            <div class="lead-search-actions"><button class="btn-add" type="submit">查询</button><button class="btn-secondary" type="reset">重置</button></div>
-          </div>
         </div></form>
         <form class="filter-row masked-error-filters" hidden><div class="lead-search-panel">
           <div class="lead-search-title">筛选查询</div>
@@ -310,6 +412,7 @@
         <section class="card masked-intake-results" aria-label="接单查询结果">
         <div class="lead-toolbar" id="masked-actions">
           <div class="lead-toolbar-left"><div class="section-title" id="masked-list-title">抖音掩码留资列表</div>
+          <span class="sd-modal-count" id="masked-list-scope" hidden>范围：全部分类</span>
           <span role="status" id="masked-feedback"></span></div>
           <div class="lead-toolbar-right">
           <button class="btn-add" type="button" data-all>全部分配</button>
@@ -348,7 +451,7 @@
         <section class="card masked-intake-results" id="masked-statistics" aria-labelledby="masked-statistics-title" hidden>
           <div class="lead-toolbar"><div class="section-title" id="masked-statistics-title">抖音掩码留资人工任务统计</div><div id="masked-statistics-controls"><button type="button" class="btn-secondary" data-monitor-settings>总部预警配置</button></div></div>
           <div id="masked-statistics-summary" class="masked-statistics-summary" aria-live="polite"></div>
-          <p class="masked-monitor-rule">首跟按演示班次 09:00–18:00 累计。回访到约定时间即逾期，隐私号临期按实际截止时间倒推。</p>
+          <p class="masked-monitor-rule">首跟按演示班次 09:00–18:00 累计。回访到约定时间即逾期。</p>
           <form id="masked-monitor-settings" class="masked-monitor-settings" aria-label="总部预警配置" hidden>
             <p>保存后，未完成任务按最新阈值判断。${localWorkspace ? '主管和坐席共用本地联调配置。' : '配置保存在此原型浏览器中。'}</p>
             <div class="masked-monitor-setting-fields">
@@ -382,14 +485,14 @@
               </div>
             </div>
             <div class="lead-table-wrap"><table class="lead-table" id="masked-monitor-alerts">
-              <thead><tr><th>任务编码 / 客户</th><th>负责坐席</th><th>预警原因</th><th>最近跟进</th><th>隐私号截止时间</th><th>操作</th></tr></thead>
+              <thead><tr><th>任务编码 / 客户</th><th>负责坐席</th><th>预警原因</th><th>最近跟进</th><th>虚拟号有效期至</th><th>操作</th></tr></thead>
               <tbody></tbody>
             </table></div>
             <p class="masked-monitor-footnote" id="masked-alert-count" role="status"></p>
           </section>
           <section class="masked-monitor-section" aria-labelledby="masked-efficiency-title">
             <div class="masked-monitor-heading"><div><h3 id="masked-efficiency-title">坐席效率</h3>
-              <span>首跟从派单与隐私号可拨两者较晚的时间起算。首跟指标统计今日可跟进任务。</span></div></div>
+              <span>首跟从派单与虚拟号可拨两者较晚的时间起算。首跟指标统计今日可跟进任务。</span></div></div>
             <div class="lead-table-wrap"><table class="lead-table" id="masked-efficiency-table">
               <thead><tr><th>坐席账号</th><th>今日已分配量</th><th>待跟进量</th><th>待首跟</th><th>预警任务</th>
                 <th id="masked-first-rate">首跟及时率</th><th>首跟耗时中位数</th><th>已完成量</th><th>操作</th></tr></thead><tbody></tbody>
@@ -402,7 +505,7 @@
         <div class="detail-page-header">
           <div><h1 class="detail-page-title" id="masked-detail-title" tabindex="-1">接单详情</h1>
             <div class="detail-page-subtitle" id="masked-detail-subtitle"></div></div>
-          <div class="detail-page-actions"><a class="btn-secondary" data-handoff-link>查看接口交接</a>
+          <div class="detail-page-actions"><a class="btn-secondary" data-handoff-link>查看接口交接</a><a class="btn-secondary" data-seat-task-link hidden>打开坐席任务</a>
             <button type="button" class="btn-secondary" data-return-list>返回列表</button></div>
         </div>
         <div class="lead-summary-grid"></div>
@@ -424,9 +527,14 @@
         <form method="dialog">
           <header class="sd-modal-header"><h2 class="sd-modal-title" id="masked-assign-title">坐席排班</h2><button class="sd-btn" type="button" data-cancel>关闭</button></header>
           <div class="sd-modal-body">
-            <div class="sd-modal-filter"><label>坐席账号<input class="sd-form-input" name="account" placeholder="请输入坐席账号或姓名"></label>
-              <button class="sd-btn" type="button" data-agent-reset>重置</button><button class="sd-btn sd-btn-primary" type="button" data-agent-search>查询</button>
-              <span class="sd-modal-count" id="masked-target-count"></span></div>
+            <dl class="masked-transfer-summary" data-transfer-summary hidden>
+              <div><dt>任务编码</dt><dd data-transfer-task></dd></div>
+              <div><dt>当前坐席</dt><dd data-transfer-current></dd></div>
+            </dl>
+            <p class="masked-transfer-note" data-transfer-note hidden>转派后，原坐席退出该任务，新坐席按本次派单重新计算首跟时间。</p>
+            <div class="masked-seat-context"><span id="masked-assign-scope"></span><span id="masked-target-count"></span></div>
+            <div class="sd-modal-filter"><label>坐席账号<input class="sd-form-input" name="account" placeholder="搜索坐席账号或姓名"></label>
+              <button class="sd-btn sd-btn-primary" type="button" data-agent-search>查询</button><button class="sd-btn" type="button" data-agent-reset>重置</button></div>
             <div class="sd-modal-table-wrap"><table class="sd-data-table">
               <thead><tr><th>序号</th><th>坐席账号</th><th>今日已分配量</th><th>待跟进量</th><th>分配数量</th></tr></thead>
               <tbody></tbody></table></div>
@@ -440,28 +548,9 @@
           </div>
         </form>
       </dialog>
-      <dialog class="masked-intake-assign masked-intake-transfer" aria-labelledby="masked-transfer-title">
-        <form>
-          <header class="sd-modal-header"><h2 class="sd-modal-title" id="masked-transfer-title">转派任务</h2></header>
-          <div class="sd-modal-body">
-            <dl class="masked-transfer-summary">
-              <div><dt>任务编码</dt><dd data-transfer-task></dd></div>
-              <div><dt>当前坐席</dt><dd data-transfer-current></dd></div>
-            </dl>
-            <label class="search-field" for="masked-transfer-owner">新坐席
-              <select class="lead-select" id="masked-transfer-owner" name="owner" required></select>
-            </label>
-            <p class="masked-transfer-note">转派后，原坐席退出该任务，新坐席按本次派单重新计算首跟时间。</p>
-            <p data-transfer-feedback role="status"></p>
-          </div>
-          <div class="sd-modal-footer">
-            <button class="sd-btn" type="button" data-transfer-cancel>取消</button>
-            <button class="sd-btn sd-btn-primary" type="submit">确认转派</button>
-          </div>
-        </form>
-      </dialog>`;
+`;
 
-    const forms = { tasks: get('.masked-intake-filters'), todo: get('.masked-todo-filters'), errors: get('.masked-error-filters') };
+    const forms = { tasks: get('.masked-intake-filters'), errors: get('.masked-error-filters') };
     const checklistRole = get('.masked-intake-role');
     const toolbar = get('.lead-toolbar-right');
     const role = get('#masked-role');
@@ -472,9 +561,9 @@
     let detailTrigger;
     const assign = get('.masked-intake-assign');
     const accountInput = assign.querySelector('[name=account]');
-    const transfer = get('.masked-intake-transfer');
+    const transfer = assign;
     const transferForm = transfer.querySelector('form');
-    const transferFeedback = transfer.querySelector('[data-transfer-feedback]');
+    const transferFeedback = get('#masked-assign-feedback');
     let transferTarget;
     const isSupervisor = () => role.value === 'supervisor';
     const canSee = row => isSupervisor() || role.value === row.owner;
@@ -482,7 +571,12 @@
     const transferFilter = get('[data-transfer-filter]');
     const transferBlockReason = row => {
       if (!pendingFollowup(row) || (row.local && !row.assignedAtRaw)) return '暂无可转派的派单';
+      settlePhoneWait(row);
+      if (row.followupPhoneWait?.status === 'waiting_provider') return '等待明文回传';
+      if (row.followupPhoneWait?.needsSupervisor && row.followupPhoneWait.status === 'expired') return '';
+      if (row.testDriveRequest) return '试驾申请处理中';
       const verification = row.followupVerification?.status;
+      if (verification === 'waiting_provider') return '等待明文回传';
       if (verification === 'pending') return '手机号核验中';
       if (verification === 'timed_out') return '核验结果待确认';
       if (verification === 'passed') return '号码核验已通过';
@@ -493,11 +587,6 @@
     const matches = row => {
       if (!canSee(row)) return false;
       if (scope === 'errors' && row.task) return false;
-      if (scope === 'todo' && !pendingFollowup(row)) return false;
-      if (scope !== 'errors' && scope !== 'todo') {
-        if (poolTask ? !row.task : !isManualTask(row)) return false;
-        if ((row.bucket || 'new') !== scope) return false;
-      }
       if (scope === 'errors') {
         const fields = criteria.errors;
         const identifier = (fields.get('identifier') || '').trim().toLowerCase();
@@ -508,15 +597,19 @@
         return (!identifier || [row.original, row.association, row.dispatch].some(id => id.toLowerCase().includes(identifier))) &&
           (!status || row.status === status) && (!start || date >= start) && (!end || date <= end);
       }
-      const fields = scope === 'todo' ? criteria.todo : criteria.tasks;
-      for (const [key, value] of [['task', row.task], ['original', row.original]]) {
-        if (!(value || '').toLowerCase().includes((fields.get(key) || '').trim().toLowerCase())) return false;
-      }
-      if (scope === 'todo') {
+      if (poolTask ? !row.task : !isManualTask(row)) return false;
+      const fields = criteria.tasks;
+      if (fields.get('category') !== 'all' && (row.bucket || 'new') !== scope) return false;
+      if (!poolTask) {
+        const state = taskState();
+        if (row.owner ? state === 'unassigned' || !pendingFollowup(row) : state === 'todo') return false;
         const owner = fields.get('owner');
         const privacy = fields.get('privacy');
-        return (!owner || owner === row.owner) && (!privacy || privacy === (privacyStatus(row) || 'waiting'))
-          && (fields.get('transferability') !== 'eligible' || canTransfer(row));
+        if ((owner && owner !== row.owner) || (privacy && privacy !== (privacyStatus(row) || 'waiting'))) return false;
+        if (state !== 'unassigned' && isSupervisor() && fields.get('transferability') === 'eligible' && !canTransfer(row)) return false;
+      }
+      for (const [key, value] of [['task', row.task], ['original', row.original]]) {
+        if (!(value || '').toLowerCase().includes((fields.get(key) || '').trim().toLowerCase())) return false;
       }
       return filtersList.every(([label, value = byColumn[label], type]) => {
         const actual = value(row) || '';
@@ -528,7 +621,7 @@
         }
         const wanted = (fields.get(label) || '').trim();
         return !wanted || (type === 'text' ? actual.toLowerCase().includes(wanted.toLowerCase()) : actual === wanted);
-      });
+      }) && (!poolTask || !fields.get('坐席账号') || fields.get('坐席账号') === row.owner);
     };
     const currentRows = () => records.filter(matches).sort((left,right) => {
       const read = byColumn[sort];
@@ -537,7 +630,7 @@
     });
     const tableColumns = () => scope === 'errors'
       ? ['线索编码','线索来源','油电类型','渠道编码','任务接收时间','接单结果'].map(label => [label, byColumn[label]]).concat([['失败原因', row => row.reason]])
-      : scope === 'todo' ? todoColumns.map(label => [label, byColumn[label]]) : columns;
+      : columns;
 
     function seatStats(account) {
       const owned = records.filter(row => isManualTask(row) && row.owner === account);
@@ -564,7 +657,8 @@
       get('#masked-first-rate').textContent = limits.firstWarning + ' 分钟内首跟率';
       const pending = visible.filter(pendingFollowup).length;
       const completed = visible.filter(row => row.followupComplete);
-      const returned = completed.filter(row => row.noPhoneReturn).length;
+      const returned = completed.filter(row => row.noPhoneReturn?.status === 'accepted'
+        && row.noPhoneReturn.kind !== 'store_handoff').length;
       const summary = [
         ['待跟进', pending, 'pending'],
         ['可拨', visible.filter(row => pendingFollowup(row) && privacyStatus(row) === 'available').length, 'available'],
@@ -616,8 +710,7 @@
         <tr><td><strong>${escape(item.row.task)}</strong>${item.row.name ? `<small>${escape(item.row.name)}</small>` : ''}</td>
           <td>${escape(displayOwner(item.row.owner))}</td>
           <td><div class="masked-monitor-tags">${item.alerts.map(alert => {
-            const description = alert.type === 'expiry' ? `剩余 ${monitoring.duration(alert.at - now)}`
-              : ['first', 'waiting'].includes(alert.type) ? `已等待 ${monitoring.duration(item.waiting)}`
+            const description = ['first', 'waiting'].includes(alert.type) ? `已等待 ${monitoring.duration(item.waiting)}`
               : ['callback', 'idle'].includes(alert.type) ? `逾时 ${monitoring.duration(now - alert.at)}`
               : alert.type === 'blocked' ? privacyLabels[item.state] : '';
             return `<div>${tag([monitoring.types[alert.type], alert.priority <= 1 ? 'danger' : 'warning'])}
@@ -650,15 +743,18 @@
     }
 
     function render() {
+      records.forEach(row => settlePhoneWait(row));
       const statistics = scope === 'stats';
-      forms.tasks.hidden = ['errors', 'todo', 'stats'].includes(scope);
-      forms.todo.hidden = scope !== 'todo';
-      const showTransferStatus = scope === 'todo' && !poolTask && isSupervisor();
-      transferFilter.hidden = !showTransferStatus;
-      forms.todo.classList.toggle('has-transfer-filter', showTransferStatus);
-      forms.todo.elements.transferability.disabled = !showTransferStatus;
-      const ownerOptions = forms.todo.elements.owner.options;
-      for (const option of ownerOptions) option.hidden = Boolean(option.value) && !isSupervisor() && option.value !== role.value;
+      const assignmentList = !poolTask && Object.hasOwn(assignmentScopes, scope);
+      forms.tasks.hidden = scope === 'errors' || statistics;
+      const showTransferStatus = assignmentList && isSupervisor() && taskState() !== 'unassigned';
+      if (transferFilter) {
+        transferFilter.hidden = !showTransferStatus;
+        forms.tasks.elements.transferability.disabled = !isSupervisor();
+        for (const option of forms.tasks.elements.owner.options) {
+          option.hidden = Boolean(option.value) && !isSupervisor() && option.value !== role.value;
+        }
+      }
       const roleHost = statistics ? get('#masked-statistics-controls') : toolbar;
       if (checklistRole.parentElement !== roleHost) roleHost.append(checklistRole);
       if (!poolTask) checklistRole.hidden = false;
@@ -668,27 +764,36 @@
       if (statistics) renderStatistics();
       scheduleStatisticsRead();
       const rows = currentRows();
-      const headings = tableColumns().filter(([label]) => ['errors', 'todo'].includes(scope) || !hiddenColumns.has(label));
-      const selectable = !poolTask && isSupervisor() && !['errors', 'todo', 'stats'].includes(scope);
+      for (const field of root.querySelectorAll('[data-column]')) field.checked = visibleColumn(field.dataset.column);
+      const headings = tableColumns().filter(([label]) => scope === 'errors' || visibleColumn(label));
+      if (assignmentList && taskState() !== 'unassigned') {
+        const taskColumns = ['任务编码', '线索编码', '客户姓名', '当前任务状态', '坐席账号', '虚拟号状态', '虚拟号有效期至', '下次回访时间'];
+        headings.sort(([left], [right]) => {
+          const priority = label => taskColumns.indexOf(label) < 0 ? taskColumns.length : taskColumns.indexOf(label);
+          return priority(left) - priority(right);
+        });
+      }
+      const selectable = assignmentList && isSupervisor() && taskState() !== 'todo';
       const canAssign = rows.filter(eligible);
       const totalPages = Math.max(1, Math.ceil(rows.length / size));
       page = Math.min(page, totalPages);
       const offset = (page - 1) * size;
       for (const tab of root.querySelectorAll('[data-scope]')) {
         tab.hidden = !isSupervisor() && tab.dataset.scope === 'errors';
-        tab.classList.toggle('active', tab.dataset.scope === scope);
-        tab.setAttribute('aria-pressed', String(tab.dataset.scope === scope));
+        const active = tab.dataset.scope === scope;
+        tab.classList.toggle('active', active);
+        tab.setAttribute('aria-pressed', String(active));
       }
       get('[data-all]').hidden = !selectable;
       get('[data-selected]').hidden = !selectable;
       get('[data-all]').disabled = !canAssign.length;
       get('[data-selected]').disabled = !selected.size;
       get('[data-selected]').textContent = selected.size ? `执行分配 (${selected.size})` : '执行分配';
-      get('[data-fields]').closest('.field-picker').hidden = ['errors', 'todo'].includes(scope);
+      get('[data-fields]').closest('.field-picker').hidden = scope === 'errors';
       get('#masked-sort option[value="任务编码"]')?.toggleAttribute('disabled', scope === 'errors');
-      get('#masked-list-title').textContent = poolTask ? '总部 DCC 接单联调记录' : scope === 'errors' ? '接单异常列表' : scope === 'todo' ? '抖音掩码留资待跟进' : '人工任务分配列表';
+      get('#masked-list-title').textContent = poolTask ? '总部 DCC 接单联调记录' : scope === 'errors' ? '接单异常列表' : '人工任务分配列表';
+      get('#masked-list-scope').hidden = !assignmentList || criteria.tasks.get('category') !== 'all';
       const selection = selectable ? `<th><input type="checkbox" aria-label="全选可分配任务" data-select-all ${canAssign.length ? '' : 'disabled'} ${canAssign.length && canAssign.every(row => selected.has(row.id)) ? 'checked' : ''}></th>` : '';
-      get('.masked-intake-table').classList.toggle('masked-todo-table', scope === 'todo');
       get('.masked-intake-table thead').innerHTML = `<tr>${selection}<th>序号</th>${headings.map(([label]) => {
         const active = sort === label;
         return `<th scope="col"${active ? ` aria-sort="${direction === 'asc' ? 'ascending' : 'descending'}"` : ''}>
@@ -700,19 +805,24 @@
           const value = read(row);
           if (label === '跟进方式' && value) return `<td>${tag([value, row.routing?.state === 'ai' ? 'info' : row.routing?.state === 'conflict' || row.routing?.state === 'review' ? 'warning' : 'success'])}</td>`;
           if (label === '接单结果') return `<td>${tag(statuses[row.status])}</td>`;
-          if (scope === 'todo' && label === '隐私号状态') return `<td>${tag([value, privacyTones[privacyStatus(row)] || 'info'])}</td>`;
-          if (scope === 'todo' && label === '坐席账号') return `<td>${escape(displayOwner(row.owner))}</td>`;
+          if (label === '当前任务状态') return `<td>${tag([value, value === '已冻结' ? 'warning' : 'info'])}</td>`;
+          if (assignmentList && label === '虚拟号状态') return `<td>${tag([value, privacyTones[privacyStatus(row)] || 'info'])}</td>`;
+          if (assignmentList && label === '坐席账号') return `<td>${escape(displayOwner(row.owner))}</td>`;
+          if (assignmentList && row.owner && label === '下次回访时间' && monitoring.timestamp(row.manualFollowup?.nextVisitAt) <= Date.now()) {
+            return `<td>${tag(['回访逾期', 'danger'])} ${escape(value)}</td>`;
+          }
           const text = displayField(row, label, value);
-          const mono = ['任务编码', '线索编码', '联系电话', 'SMARTCODE'].includes(label) ? ' class="is-mono"' : '';
+          const mono = ['任务编码', '线索编码', '联系电话', '原始掩码号', 'SMARTCODE'].includes(label) ? ' class="is-mono"' : '';
           return `<td${mono}>${escape(text)}</td>`;
         }).join('');
-        const reason = showTransferStatus ? transferBlockReason(row) : '';
-        const transferStatus = showTransferStatus
-          ? `<div class="masked-transfer-status"><strong>${reason ? '不可转派' : '可转派'}</strong><span>${escape(reason || '尚未首跟')}</span></div>`
+        const showRowTransfer = showTransferStatus && Boolean(row.owner);
+        const reason = showRowTransfer ? transferBlockReason(row) : '';
+        const transferStatus = showRowTransfer
+          ? `<div class="masked-transfer-status"><strong>${reason ? '不可转派' : '可转派'}</strong><span>${escape(reason || (row.followupPhoneWait?.needsSupervisor ? '原坐席无法承接，请重新分配' : '尚未首跟'))}</span></div>`
           : '';
         return `<tr class="${selected.has(row.id) ? 'is-selected' : ''}">${checkbox}<td>${offset + index + 1}</td>${values}
-          <td>${transferStatus}<div class="action-btns">${action('详情', 'view', 'masked-detail', row.id)}${eligible(row) ? action('分配', 'edit', 'masked-assign', row.id) : ''}${showTransferStatus && !reason ? action('转派', 'edit', 'masked-transfer', row.id) : ''}</div></td></tr>`;
-      }).join('') : `<tr><td colspan="${headings.length + (selectable ? 3 : 2)}" class="sd-table-empty">${showTransferStatus && criteria.todo.get('transferability') === 'eligible' ? '暂无符合筛选条件的可转派任务' : '暂无数据'}</td></tr>`;
+          <td>${transferStatus}<div class="action-btns">${action('详情', 'view', 'masked-detail', row.id)}${eligible(row) ? action('分配', 'edit', 'masked-assign', row.id) : ''}${showRowTransfer && !reason ? action('转派', 'edit', 'masked-transfer', row.id) : ''}</div></td></tr>`;
+      }).join('') : `<tr><td colspan="${headings.length + (selectable ? 3 : 2)}" class="sd-table-empty">${showTransferStatus && criteria.tasks.get('transferability') === 'eligible' ? '暂无符合筛选条件的可转派任务' : '暂无数据'}</td></tr>`;
       get('#masked-count').textContent = `共 ${rows.length} 条记录，当前第 ${page} / ${totalPages} 页`;
       get('#masked-page').innerHTML = Array.from({length: totalPages}, (_, index) => `<option value="${index + 1}">第 ${index + 1} 页</option>`).join('');
       get('#masked-page').value = String(page);
@@ -724,7 +834,8 @@
       const fromMonitor = (refresh ? detailTrigger : trigger)?.dataset.maskedMonitorDetail;
       const fields = [
         ['任务编码', escape(row.task || '未建单')], ['线索编码', escape(row.original)],
-        ['联系电话', escape(phone(row))], ['接单结果', tag(statuses[row.status])],
+        ['联系电话', escape(contactPhone(row) || '—')], ['原始掩码号', escape(phone(row) || '—')],
+        ['接单结果', tag(statuses[row.status])],
         ['任务归属', row.task ? escape(row.routing?.state === 'ai' ? row.routing.target : displayOwner(row.owner)) : '—'], ['任务接收时间', receivedAt(row)]
       ];
       const buildSection = (title, entries, actions = '') => `<section class="detail-section">
@@ -737,11 +848,13 @@
         ${localWorkspace && isSupervisor() && privacy?.canReconcile ? action('核对取号结果', 'edit', 'privacy-reconcile', row.id) : ''}
         ${localWorkspace && isSupervisor() && privacy?.canRetry ? action('安全重试取号', 'edit', 'privacy-retry', row.id) : ''}
         <span id="masked-privacy-feedback" role="status">${escape(privacyStatus(row) === 'expired'
-          ? '已到失效截止时间，禁止拨打该隐私号。' : privacy?.reason || '')}</span>
+          ? '系统尚未取得可用虚拟号。' : privacy?.reason?.replaceAll('隐私号', '虚拟号') || '')}</span>
       </div>` : '';
       get('#masked-detail-subtitle').textContent = '培育任务 / 抖音掩码留资 / ' + (row.task || row.original);
-      const handoffQuery = row.local ? { mode: 'local', keyword: row.dispatch } : { keyword: row.original };
-      get('[data-handoff-link]').href = 'DccLead.assets/docs/专题资料/DNDC线索中心_抖音接口交接查询.html?' + new URLSearchParams(handoffQuery);
+      get('[data-handoff-link]').href = handoffUrl(row);
+      const seatLink = get('[data-seat-task-link]');
+      seatLink.hidden = !row.task || !row.owner;
+      if (!seatLink.hidden) seatLink.href = seatTaskUrl(row);
       detail.querySelector('.lead-summary-grid').innerHTML = fields.map(([label,value]) => `
         <div class="lead-summary-item"><div class="lead-summary-label">${label}</div>
         <div class="lead-summary-value">${value}</div></div>`).join('');
@@ -761,16 +874,21 @@
             ['策略版本', row.routing?.version ?? (row.routing ? '原型演示' : '')],
             ['分配判断时间', row.routing?.decidedAt && localTime.format(new Date(row.routing.decidedAt))]
           ]) : ''}
-          ${row.task ? buildSection('隐私号信息', privacyColumns.map(([label,read]) => [label, read(row)]), privacyActions) : ''}
-          ${row.noPhoneReturn ? buildSection('任务结案', [['结果', '未取得手机号，已退回临时池'],
+          ${row.task ? buildSection('虚拟号信息', privacyColumns.map(([label,read]) => [label, read(row)]), privacyActions) : ''}
+          ${row.noPhoneReturn ? buildSection('任务结案', [['结果', row.noPhoneReturn.kind === 'store_handoff' ?
+            (row.noPhoneReturn.dispatchStatus === 'accepted' ? '门店已接单' : '已交接DNDC临时池，门店接单待处理') : '未取得手机号，已退回临时池'],
+            ['承接门店 ID', row.noPhoneReturn.storeId], ['转派单号', row.noPhoneReturn.handoffId],
+            ['临时池退回回执', row.noPhoneReturn.receiptId], ['限制继续联系', row.noPhoneReturn.doNotContact ? '是' : '否'],
             ['临时池接收时间', formatTime(monitoring.timestamp(row.noPhoneReturn.returnedAt))], ['回访描述', row.manualFollowup?.note]]) : ''}
+          ${row.testDrive ? buildSection('试驾交接', [['试驾工单号',row.testDrive.id],['正式线索编号',row.testDrive.formalLeadId],
+            ['回访同步状态',row.testDrive.syncStatus==='pending'?'待补同步':'已同步']]) : ''}
           ${fromMonitor ? buildSection('任务跟进', [
             ['分配时间', row.assignedAt], ['首跟计时起点', formatTime(monitorTask(row, Date.now()).start)],
             ['最近跟进时间', formatTime(monitorTask(row, Date.now()).last)],
             ['下次回访时间', row.manualFollowup?.nextVisitAt && localTime.format(new Date(row.manualFollowup.nextVisitAt))],
             ['最近回访描述', row.manualFollowup?.note]
           ]) : ''}
-          ${buildSection('线索与任务信息', taskColumns.map(([label,read]) => [label, read(row)]))}
+          ${buildSection('线索与任务信息', [...taskColumns, ...scColumns, ...followupColumns].map(([label,read]) => [label, read(row)]))}
         </div>
         <div class="detail-tab-panel" id="masked-detail-logs">
           <div class="log-table-card"><table class="log-table"><thead><tr><th>时间</th><th>节点</th><th>说明</th></tr></thead>
@@ -803,15 +921,17 @@
       }
     }
 
+    const availableAgentIds = () => Object.keys(agents).filter(id => !transferTarget || id !== transferTarget.owner);
+
     function updateCounts() {
       const count = Object.values(counts).reduce((sum, value) => sum + value, 0);
-      get('#masked-assigned-count').textContent = `已分配：${count} / ${targets.length} 条`;
-      get('#masked-assign-feedback').textContent = count > targets.length ? '分配数量超过待分配任务数。' : '';
+      get('#masked-assigned-count').textContent = `已${transferTarget ? '选择' : '分配'}：${count} / ${targets.length} 条`;
+      get('#masked-assign-feedback').textContent = count > targets.length ? (transferTarget ? '转派数量须合计为 1 条。' : '分配数量超过待分配任务数。') : '';
       assign.querySelector('[type=submit]').disabled = saving || count !== targets.length;
     }
 
     function renderAgents(query = '') {
-      const rows = Object.entries(agents).filter(([id,name]) => id.toLowerCase().includes(query.toLowerCase()) || name.includes(query));
+      const rows = Object.entries(agents).filter(([id]) => availableAgentIds().includes(id)).filter(([id,name]) => id.toLowerCase().includes(query.toLowerCase()) || name.includes(query));
       assign.querySelector('tbody').innerHTML = rows.length ? rows.map(([id,name], index) => {
         const stats = seatStats(id);
         return `<tr><td>${index + 1}</td><td>${id} · ${name}</td>
@@ -822,11 +942,18 @@
       updateCounts();
     }
 
-    function openAssign(rows) {
+    function openAssign(rows, source) {
+      transferTarget = null;
+      assign.querySelector('[data-transfer-summary]').hidden = true;
+      assign.querySelector('[data-transfer-note]').hidden = true;
+      get('#masked-assign-title').textContent = '坐席排班';
+      assign.querySelector('[type=submit]').textContent = '确定';
       targets = rows.filter(eligible);
       if (!targets.length) return;
       for (const id of Object.keys(agents)) counts[id] = 0;
       accountInput.value = '';
+      const category = criteria.tasks.get('category') === 'all' ? '全部分类' : assignmentScopes[scope];
+      get('#masked-assign-scope').textContent = `范围：${category} · ${source}`;
       get('#masked-target-count').textContent = `待分配：${targets.length} 条`;
       renderAgents();
       assign.showModal();
@@ -851,7 +978,7 @@
     role.addEventListener('change', () => {
       monitorSeat.value = '';
       if (scope === 'errors' && !isSupervisor()) scope = 'new';
-      for (const kind of ['tasks', 'todo']) forms[kind].reset();
+      forms.tasks.reset();
       if (localWorkspace) refreshDccWorklist(true);
     });
     monitorSettings.addEventListener('submit', async event => {
@@ -860,7 +987,7 @@
       const values = Object.fromEntries([...new FormData(monitorSettings)].map(([key, value]) => [key, Number(value)]));
       monitorSettingsStatus.hidden = false;
       if (!monitoring.validSettings(values)) {
-        monitorSettingsStatus.textContent = '首跟超时须晚于首跟提醒，隐私号加急须比临期更接近截止时间。';
+        monitorSettingsStatus.textContent = '首跟超时须晚于首跟提醒。';
         return;
       }
       const submit = monitorSettings.querySelector('button[type="submit"]');
@@ -899,9 +1026,12 @@
         render();
       }
       if (input.dataset.column) {
-        if (input.checked) hiddenColumns.delete(input.dataset.column);
-        else hiddenColumns.add(input.dataset.column);
+        columnPreferences.set(input.dataset.column, input.checked);
         render();
+      }
+      if (input.name === 'taskState') {
+        criteria.tasks.set('taskState', input.value);
+        restart();
       }
       if (input.id === 'masked-sort') { sort = input.value; restart(); }
       if (input.id === 'masked-direction') { direction = input.value; restart(); }
@@ -949,6 +1079,10 @@
       }
       const {scope:next, page:step, maskedDetail, maskedAssign} = button.dataset;
       if (next) {
+        if (!poolTask && next !== scope && Object.hasOwn(assignmentScopes, next)) {
+          forms.tasks.elements.category.value = '';
+          criteria.tasks.delete('category');
+        }
         scope = next;
         if (scope === 'errors' && sort === '任务编码') { sort = '任务接收时间'; get('#masked-sort').value = sort; }
         restart();
@@ -963,12 +1097,15 @@
       }
       const assignedSeat = button.dataset.seatTodo;
       if (assignedSeat && (isSupervisor() || assignedSeat === role.value)) {
-        forms.todo.reset();
-        forms.todo.elements.owner.value = assignedSeat;
-        criteria.todo = new FormData(forms.todo);
-        scope = 'todo';
+        forms.tasks.reset();
+        forms.tasks.elements.owner.value = assignedSeat;
+        forms.tasks.elements.category.value = 'all';
+        forms.tasks.elements.taskState.value = 'todo';
+        forms.tasks.querySelector('.lead-search-more').open = true;
+        criteria.tasks = new FormData(forms.tasks);
+        scope = 'new';
         restart();
-        get('[data-scope="todo"]').focus();
+        forms.tasks.elements.taskState.focus();
       }
       if (step) { page += Number(step); render(); }
       if (button.hasAttribute('data-fields')) {
@@ -994,37 +1131,43 @@
           detail.querySelector('#' + tab.getAttribute('aria-controls')).classList.toggle('active', active);
         }
       }
-      if (maskedAssign) openAssign(records.filter(row => row.id === maskedAssign));
+      if (maskedAssign) openAssign(records.filter(row => row.id === maskedAssign), '单条任务');
       if (button.dataset.maskedTransfer) {
         const row = records.find(item => item.id === button.dataset.maskedTransfer);
         if (row && canTransfer(row)) {
           transferTarget = row;
-          transfer.querySelector('[data-transfer-task]').textContent = row.task;
-          transfer.querySelector('[data-transfer-current]').textContent = displayOwner(row.owner);
-          transferForm.elements.owner.replaceChildren(new Option('请选择新坐席', ''));
-          for (const seat of Object.keys(agents).filter(seat => seat !== row.owner)) {
-            transferForm.elements.owner.add(new Option(displayOwner(seat), seat));
-          }
-          transferFeedback.textContent = '';
-          transferForm.querySelector('[type=submit]').disabled = false;
-          transfer.showModal();
-          transferForm.elements.owner.focus();
+          targets = [row];
+          for (const id of Object.keys(agents)) counts[id] = 0;
+          accountInput.value = '';
+          get('#masked-assign-title').textContent = '坐席排班 · 转派任务';
+          assign.querySelector('[type=submit]').textContent = '确认转派';
+          assign.querySelector('[data-transfer-summary]').hidden = false;
+          assign.querySelector('[data-transfer-note]').hidden = false;
+          assign.querySelector('[data-transfer-task]').textContent = row.task;
+          assign.querySelector('[data-transfer-current]').textContent = displayOwner(row.owner);
+          get('#masked-assign-scope').textContent = '范围：单条任务转派';
+          get('#masked-target-count').textContent = '待转派：1 条';
+          renderAgents();
+          assign.showModal();
+          accountInput.focus();
         }
       }
-      if (button.hasAttribute('data-all')) openAssign(currentRows());
-      if (button.hasAttribute('data-selected')) openAssign(currentRows().filter(row => selected.has(row.id)));
+      if (button.hasAttribute('data-all')) openAssign(currentRows(), '当前查询结果');
+      if (button.hasAttribute('data-selected')) openAssign(currentRows().filter(row => selected.has(row.id)), '已勾选任务');
       if (button.hasAttribute('data-return-list')) showList();
       if (button.hasAttribute('data-cancel')) assign.close();
       if (button.hasAttribute('data-agent-reset')) { accountInput.value = ''; renderAgents(); }
       if (button.hasAttribute('data-agent-search')) renderAgents(accountInput.value.trim());
       if (button.hasAttribute('data-average')) {
-        const ids = Object.keys(agents);
+        const ids = availableAgentIds();
+        if (!ids.length) return;
         ids.forEach((id, index) => { counts[id] = Math.floor(targets.length / ids.length) + Number(index < targets.length % ids.length); });
         renderAgents(accountInput.value.trim());
       }
     });
     assign.querySelector('form').addEventListener('submit', async event => {
       event.preventDefault();
+      if (transferTarget) { await submitTransfer(event); return; }
       if (saving || !targets.length || targets.some(row => !eligible(row)) || Object.values(counts).reduce((a, b) => a + b, 0) !== targets.length) return;
       let index = 0;
       const assignments = [];
@@ -1059,16 +1202,16 @@
     });
     const workspaceRequest = (action, body) => requestMaskedWorkspace(action, body, localToken);
 
-    transfer.querySelector('[data-transfer-cancel]').addEventListener('click', () => transfer.close());
     transfer.addEventListener('cancel', event => {
       if (saving) event.preventDefault();
     });
-    transferForm.addEventListener('submit', async event => {
+    async function submitTransfer(event) {
       event.preventDefault();
       const row = transferTarget;
-      const owner = transferForm.elements.owner.value;
+      if (Object.values(counts).reduce((sum, value) => sum + value, 0) !== 1) return;
+      const owner = availableAgentIds().find(id => counts[id] === 1);
       if (saving || !row || !canTransfer(row) || !Object.hasOwn(agents, owner) || owner === row.owner) return;
-      const controls = [...transferForm.querySelectorAll('button, select')];
+      const controls = [...transferForm.querySelectorAll('button, input, select')];
       saving = true;
       controls.forEach(control => { control.disabled = true; });
       transferFeedback.textContent = '';
@@ -1085,12 +1228,13 @@
           (row.demoTransfers ||= []).push({fromOwner: row.owner, previousAssignedAt: row.assignedAt, owner, assignedAt});
           row.previousAgent = row.owner;
           row.owner = owner;
+          if (row.followupPhoneWait?.needsSupervisor) { row.followupPhoneWait.needsSupervisor = false; row.followupPhoneWait.resolvedBy = 'supervisor'; row.followupPhoneWait.resolvedAt = new Date().toISOString(); }
           row.assignedAt = assignedAt;
           render();
         }
         transfer.close();
         get('#masked-feedback').textContent = `任务 ${row.task} 已转派给 ${displayOwner(owner)}。`;
-        ([...list.querySelectorAll('[data-masked-transfer]')].find(link => link.dataset.maskedTransfer === row.id) || forms.todo.elements.owner).focus();
+        ([...list.querySelectorAll('[data-masked-transfer]')].find(link => link.dataset.maskedTransfer === row.id) || forms.tasks.elements.taskState).focus();
       } catch (error) {
         transferFeedback.textContent = error.message;
         if (localWorkspace) await refreshDccWorklist();
@@ -1100,10 +1244,10 @@
         controls.forEach(control => { control.disabled = false; });
         if (transfer.open && (!transferTarget || !canTransfer(transferTarget))) {
           transferForm.querySelector('[type=submit]').disabled = true;
-          transfer.querySelector('[data-transfer-cancel]').focus();
+          transfer.querySelector('[data-cancel]').focus();
         }
       }
-    });
+    }
 
 
     async function updatePrivacy(kind, id, button) {
@@ -1201,14 +1345,17 @@
 
     const linkedLead = params.get('maskedLead');
     const linkedRow = records.find(row => row.original === linkedLead);
-    if (linkedRow && linkedRow.routing?.state !== 'ai') {
+    const linkedPending = linkedRow && pendingFollowup(linkedRow);
+    const linkedDetail = linkedRow && (linkedRow.routing?.state === 'ai' || (linkedRow.owner && !linkedPending));
+    if (linkedRow && !linkedDetail) {
       scope = linkedRow.task ? linkedRow.bucket || 'new' : 'errors';
       const kind = linkedRow.task ? 'tasks' : 'errors';
+      if (linkedPending && !poolTask) forms.tasks.elements.taskState.value = 'todo';
       forms[kind].elements.namedItem(linkedRow.task ? 'original' : 'identifier').value = linkedRow.original;
       criteria[kind] = new FormData(forms[kind]);
     }
     render();
-    if (linkedRow?.routing?.state === 'ai') showDetail(linkedRow);
+    if (linkedDetail) showDetail(linkedRow);
     if (poolTask) refreshDccIntake();
     if (localWorkspace) refreshDccWorklist();
   };

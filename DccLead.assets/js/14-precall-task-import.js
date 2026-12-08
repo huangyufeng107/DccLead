@@ -1,7 +1,7 @@
 // Precall Task Import Wizard implementation
 
 const precallTaskImportColumns = [
-  '配置名称*', '权重*', '状态*', '命中类型*', '属性值*', '线索状态', '意向车系*', 
+  '配置名称*', '权重*', '状态*', '适用线索', '命中类型*', '属性值*', '线索状态', '意向车系*',
   '预外呼线路*', '生效星期*', '生效时段*', '工作时段优先级*', '工作时段技能组*', 
   '非工作时段优先级*', '非工作时段技能组*'
 ];
@@ -162,7 +162,7 @@ function downloadPrecallTaskImportTemplate() {
       name: '推送预外呼配置',
       columns: precallTaskImportColumns,
       rows: [
-        ['R1渠道预外呼示例', '1', '启用', '渠道编码', 'R1', '总部_高意向', 'N7', '虚拟号-大众', '周一、周二、周三、周四、周五', '09:00-18:00', '1', '技能组A', '2', '技能组B']
+        ['R1渠道预外呼示例', '1', '启用', assignmentLeadScopes.standard, '渠道编码', 'R1', '总部_高意向', 'N7', '虚拟号-大众', '周一、周二、周三、周四、周五', '09:00-18:00', '1', '技能组A', '2', '技能组B']
       ]
     },
     {
@@ -172,6 +172,7 @@ function downloadPrecallTaskImportTemplate() {
         ['配置名称', '必填', '配置的规则名称，用于管理和检索。', 'R1渠道预外呼'],
         ['权重', '必填', '配置生效优先级，数值为1-255。数字越小优先级越高。', '1'],
         ['状态', '必填', '策略状态，只支持“启用”或“停用”。', '启用、停用'],
+        ['适用线索', '选填', '留空或旧模板缺少该列时按常规培育线索导入。', Object.values(assignmentLeadScopes).join('、')],
         ['命中类型', '必填', '命中类型。支持“渠道编码”、“SmartCode”、“大项目名”、“线索状态”；“通话状态”类型请在列表新增/编辑弹窗中配置。', '渠道编码、SmartCode、大项目名、线索状态'],
         ['属性值', '必填', '命中类型对应的匹配值，多个值以逗号或顿号隔开。若命中类型为线索状态，则此处应填写线索状态。', 'R1、SC-GZ-2026'],
         ['线索状态', '选填', '当命中类型不为线索状态时，可选填用于且条件判断，多个值以逗号或顿号隔开。', '总部_高意向、门店_高意向'],
@@ -280,7 +281,7 @@ function parsePrecallTaskImportRows(text) {
   
   const headerIndex = normalizedMatrix.findIndex(row => {
     const normalizedHeader = row.map(h => h.replace(/^\ufeff/, '').replace(/\*/g, '').trim());
-    return targetHeaderCols.every(column => normalizedHeader.includes(column));
+    return targetHeaderCols.every(column => column === '适用线索' || normalizedHeader.includes(column));
   });
   if (headerIndex < 0) return [];
   const header = normalizedMatrix[headerIndex].map(h => h.replace(/^\ufeff/, '').replace(/\*/g, '').trim());
@@ -304,6 +305,9 @@ function validatePrecallTaskImportRows(rows) {
     const ruleName = (data['配置名称'] || '').trim();
     const priorityStr = (data['权重'] || '').trim();
     const status = (data['状态'] || '').trim();
+    const scopeLabel = (data['适用线索'] || '').trim();
+    const leadScope = Object.keys(assignmentLeadScopes).find(key => assignmentLeadScopes[key] === scopeLabel) || 'standard';
+    if (scopeLabel && !Object.values(assignmentLeadScopes).includes(scopeLabel)) errors.push('适用线索仅支持常规培育线索、抖音掩码留资');
     const attributeType = (data['命中类型'] || '').trim();
     const attributeValuesStr = (data['属性值'] || '').trim();
     const leadStatusesStr = (data['线索状态'] || '').trim();
@@ -353,7 +357,7 @@ function validatePrecallTaskImportRows(rows) {
     const carSeries = splitImportedValues(carSeriesStr);
     if (!carSeriesStr) errors.push('意向车系必填');
     else {
-      const seriesSet = new Set(configuratorOptions.carSeries);
+      const seriesSet = new Set([...configuratorOptions.carSeries, ...strategyConfiguratorData.precallTask.flatMap(rule => rule.carSeries || [])]);
       carSeries.forEach(val => {
         if (!seriesSet.has(val)) errors.push(`意向车系枚举值无效：${val}`);
       });
@@ -414,7 +418,7 @@ function validatePrecallTaskImportRows(rows) {
       valid: errors.length === 0,
       errors,
       normalized: {
-        ruleName, priority, status, attributeType, attributeValues, leadStatuses, carSeries,
+        ruleName, priority, status, leadScope, attributeType, attributeValues, leadStatuses, carSeries,
         precallLine, workDays, slots, workPriority, workSkill, offWorkPriority, offWorkSkill
       }
     };
@@ -436,6 +440,7 @@ function confirmPrecallTaskImport() {
       id: nextId,
       ruleName: norm.ruleName,
       priority: norm.priority,
+      leadScope: norm.leadScope,
       attributeType: norm.attributeType,
       attributeValues: norm.attributeValues,
       smartCodeInputMode: norm.attributeType === 'SmartCode' ? 'manual' : 'picker',
@@ -478,6 +483,7 @@ function exportPrecallTask() {
       rule.ruleName || '',
       String(rule.priority || ''),
       rule.systemStatus || '启用',
+      assignmentLeadScopeLabel(rule),
       rule.attributeType || '',
       attrValueText,
       isCallStatusType ? '' : (rule.leadStatuses || []).join('、'),
@@ -495,7 +501,7 @@ function exportPrecallTask() {
     {
       name: '推送预外呼配置',
       columns: [
-        '配置名称', '权重', '状态', '命中类型', '属性值', '线索状态', '意向车系', 
+        '配置名称', '权重', '状态', '适用线索', '命中类型', '属性值', '线索状态', '意向车系',
         '预外呼线路', '生效星期', '生效时段', '工作时段优先级', '工作时段技能组', 
         '非工作时段优先级', '非工作时段技能组'
       ],

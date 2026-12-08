@@ -312,6 +312,64 @@ const NEV_DEALER_ADDRESS_MAP = {
   '北京东风南方亮马': { province: '北京', city: '北京', region: '朝阳区' }
 };
 
+function getReturnVisitResultOptions() {
+  const values = {
+    NEXT_FOLLOW_UP:'next_visit', TEST_DRIVE_SCHEDULE:'test_drive', TEST_DRIVE_LEAD:'test_drive_lead',
+    INTENT_LEAD:'intent_lead', NO_ANSWER_DISPATCH:'no_answer_dispatch', DORMANT_UNREACHABLE:'dormant_unreachable',
+    DORMANT_NOT_PURCHASED:'dormant_no_purchase', INVALID_CLOSED:'closed_invalid', LOST:'closed_lost'
+  };
+  return DICTIONARY_ITEMS.RETURN_VISIT_RESULT.filter(item=>item.status==='启用')
+    .sort((a,b)=>a.order-b.order).map(item=>({code:item.code,value:values[item.code] || item.code,label:item.name}));
+}
+
+const nurtureDispatchResults = ['test_drive','test_drive_lead','intent_lead','no_answer_dispatch'];
+const maskedPhoneDispatchResults = ['test_drive','test_drive_lead','intent_lead'];
+
+function nurtureVisitDateBounds() {
+  const clock = new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',dateStyle:'short',timeStyle:'short'});
+  const min = clock.format(new Date()).replace(' ','T');
+  const latest = Date.parse(min.slice(0,10)+'T00:00:00+08:00') + 30*86400000;
+  return {min,max:clock.format(new Date(latest)).slice(0,10)+'T23:59'};
+}
+
+function confirmDormantUnreachable(result, records) {
+  const calls = (records || []).filter(record=>!['wechat_follow_up','企微跟进'].includes(record.contactStatus || record.status));
+  return result !== 'dormant_unreachable' || calls.length + 1 <= 6 ||
+    window.confirm('计入本次后，跟进次数已超过 6 次。提交后将由主管审核确认，是否继续？');
+}
+
+function getNurtureVisitRules(contact, result) {
+  const excluded = {
+    connected:['no_answer_dispatch','dormant_unreachable','closed_invalid'],
+    no_answer:['test_drive','test_drive_lead','intent_lead','dormant_no_purchase','closed_invalid','closed_lost'],
+    rejected:['test_drive','test_drive_lead','intent_lead','dormant_unreachable','closed_invalid'],
+    busy:['test_drive','test_drive_lead','intent_lead','dormant_no_purchase','closed_invalid','closed_lost'],
+    out_of_service:['test_drive','test_drive_lead','intent_lead','no_answer_dispatch','dormant_no_purchase','dormant_unreachable','closed_lost'],
+    invalid:['test_drive','test_drive_lead','intent_lead','no_answer_dispatch','dormant_no_purchase','dormant_unreachable','closed_lost'],
+    wechat_follow_up:['no_answer_dispatch','dormant_unreachable','closed_invalid','dormant_no_purchase','closed_lost'],
+    shutdown:['test_drive','test_drive_lead','intent_lead','no_answer_dispatch','dormant_no_purchase','closed_invalid','closed_lost']
+  };
+  const fixed = {test_drive:'H',test_drive_lead:'H',no_answer_dispatch:'C',
+    dormant_unreachable:'L',dormant_no_purchase:'L',closed_lost:'F'};
+  const intentLevels = result === 'next_visit' ? ['A','B','C','E'] :
+    ['dormant_unreachable','dormant_no_purchase','closed_lost'].includes(result) ? [fixed[result]] : ['H','A','B','C','N'];
+  const reasonStatus = {dormant_unreachable:'总部_休眠失联',dormant_no_purchase:'总部_休眠未购',
+    closed_lost:'总部_战败',closed_invalid:'总部_无效'}[result];
+  const enabledReasons = DICTIONARY_ITEMS.ABNORMAL_REASON.filter(item=>item.status==='启用').sort((a,b)=>a.order-b.order);
+  return {
+    results:getReturnVisitResultOptions().map(option=>({...option,disabled:(excluded[contact] || []).includes(option.value)})),
+    intentLevels,
+    defaultLevel:fixed[result] || ({next_visit:'E',intent_lead:'A'})[result] || '',
+    lockLevel:!result || Boolean(fixed[result]) || result === 'next_visit' && !['connected','rejected','wechat_follow_up'].includes(contact),
+    requireLevel:nurtureDispatchResults.includes(result) || contact==='connected' && result!=='closed_invalid',
+    dispatch:nurtureDispatchResults.includes(result),
+    next:result==='next_visit',
+    reasons:reasonStatus ? enabledReasons.filter(item=>getAbnormalReasonApplicableLeadStatuses(item).includes(reasonStatus))
+      .map(item=>({value:item.code,label:item.name})) : [],
+    abnormal:['connected','rejected'].includes(contact) ? enabledReasons.map(item=>({value:item.code,label:item.name})) : []
+  };
+}
+
 function syncDictionaryBackedConfiguratorOptions() {
   if (typeof configuratorOptions !== 'undefined') {
     configuratorOptions.returnVisitOrderContactStatus = (DICTIONARY_ITEMS.PRECALL_CALL_STATUS || [])

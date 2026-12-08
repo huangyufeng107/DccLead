@@ -301,6 +301,7 @@ const strategyConfiguratorDefs = {
       { label: '关键字', field: 'keyword', type: 'text' },
       { label: '配置名称', field: 'ruleName', type: 'text' },
       { label: '意向车系', field: 'carSeries', type: 'select', options: 'carSeries', includeAll: true },
+      { label: '适用线索', field: 'leadScope', type: 'select' },
       { label: '命中条件', field: 'matchSummary', type: 'text' },
       { label: '预外呼路由', field: 'precallLine', type: 'select', options: 'precallLine', excludeValues: ['请选择'] }
     ],
@@ -500,6 +501,7 @@ strategyConfiguratorDefs.amapMap = {
 
 strategyConfiguratorDefs.aliCtiPrecall = {
   ...strategyConfiguratorDefs.precallTask,
+  search: strategyConfiguratorDefs.precallTask.search.filter(field => field.field !== 'leadScope'),
   pageId: 'aliCtiPredictPrecallConfigPage',
   title: 'AliCti预测外呼配置',
   desc: '配置 AliCti 预测外呼任务的命中条件、工作与非工作时段优先级及生效时段。',
@@ -869,10 +871,10 @@ function renderFlatStrategyConfiguratorFilterField(key, field) {
   let options = configuratorOptions[field.options] || [];
   if (field.excludeValues?.length) options = options.filter(item => !field.excludeValues.includes(item));
   return `
-    <span class="filter-label">${field.label}：</span>
+    <label class="filter-label" for="${id}">${field.label}：</label>
     <select class="filter-select" id="${id}" onchange="queryStrategyConfigurator('${key}')">
       <option value="">全部</option>
-      ${options.map(item => `<option value="${escapeAttr(item)}">${escapeHtml(item)}</option>`).join('')}
+      ${field.field === 'leadScope' ? renderAssignmentScopeOptions('') : options.map(item => `<option value="${escapeAttr(item)}">${escapeHtml(item)}</option>`).join('')}
     </select>
   `;
 }
@@ -956,8 +958,9 @@ function getFilteredStrategyConfiguratorRows(key) {
       if (field.field === 'status') {
         return String(row.status ?? '') === value;
       }
+      if (key === 'precallTask' && field.field === 'leadScope') return assignmentLeadScope(row) === value;
       if (isPrecallTaskConfigurator(key) && field.field === 'matchSummary') {
-        const rowValue = getPrecallMatchSummary(row);
+        const rowValue = getPrecallMatchSummary(row, key);
         return rowValue.includes(value);
       }
       if (isPrecallTaskConfigurator(key) && field.field === 'ruleName') {
@@ -1137,7 +1140,7 @@ function renderStrategyConfiguratorCell(key, row, col) {
     return renderRuleChipList(row.carSeries, 'blue', 2);
   }
   if (isPrecallTaskConfigurator(key) && col.field === 'matchSummary') {
-    return escapeHtml(getPrecallMatchSummary(row));
+    return escapeHtml(getPrecallMatchSummary(row, key));
   }
   if (isPrecallTaskConfigurator(key) && col.field === 'routeSummary') {
     const task = key === 'aliCtiPrecall' ? getAliCtiPredictionTask(row.predictionTaskId) : null;
@@ -1380,6 +1383,7 @@ function renderPrecallConfigDetail(row, variant, configuratorKey = 'precallTask'
   const isAliCti = configuratorKey === 'aliCtiPrecall';
   const matchFields = [
     ...(isNextVisit ? [['回访结果', '下次回访'], ['接触状态', formatPrecallDetailValues(row.contactStatus)]] : []),
+    ...(!isNextVisit && !isAliCti ? [['适用线索', assignmentLeadScopeLabel(row)]] : []),
     ['命中类型', row.attributeType || '—'],
     ['类型值', formatPrecallDetailValues(row.attributeValues)],
     ...(row.attributeType !== '线索状态' && row.leadStatuses?.length ? [['线索状态（且）', formatPrecallDetailValues(row.leadStatuses)]] : []),
@@ -1594,10 +1598,11 @@ function getPrecallWorkTimeSummary(workTime = {}) {
   return `${days.join('、') || '—'}${timeText ? ` / ${timeText}` : ''}`;
 }
 
-function getPrecallMatchSummary(row = {}) {
+function getPrecallMatchSummary(row = {}, key) {
+  const scope = key === 'precallTask' ? `适用线索：${assignmentLeadScopeLabel(row)} 且 ` : '';
   const primary = `${row.attributeType || '—'}：${(row.attributeValues || []).join('、') || '—'}`;
   const status = row.attributeType !== '线索状态' && (row.leadStatuses || []).length ? ` 且 线索状态：${row.leadStatuses.join('、')}` : '';
-  return primary + status;
+  return scope + primary + status;
 }
 
 function renderPrecallCheckboxes(name, options, selected, readonly = false) {
@@ -1950,6 +1955,7 @@ function renderPrecallTaskForm(row = {}, readonly = false, configuratorKey = 'pr
   const attributeValues = row.attributeValues || [];
   const leadStatuses = row.leadStatuses || [];
   const carSeries = row.carSeries || [];
+  const seriesOptions = isAliCti ? configuratorOptions.carSeries : [...new Set([...configuratorOptions.carSeries, ...carSeries])];
   const workTime = row.workTime || { days: [], slots: [{ start: '', end: '' }] };
   const slots = workTime.slots?.length ? workTime.slots : [{ start: '', end: '' }];
   const disabled = readonly ? 'disabled' : '';
@@ -1962,10 +1968,15 @@ function renderPrecallTaskForm(row = {}, readonly = false, configuratorKey = 'pr
       <div class="form-group"><div class="form-label">状态 <span class="required">*</span></div><select class="form-input" id="precallStatus" ${disabled}><option value="启用" ${status === '启用' ? 'selected' : ''}>启用</option><option value="停用" ${status === '停用' ? 'selected' : ''}>停用</option></select></div>
     </div></section>
     <section class="dispatch-form-section"><div class="dispatch-section-title">命中条件</div><div class="dispatch-form-grid">
+      ${isAliCti ? '' : `<div class="form-group wide">
+        <label class="form-label" for="precallLeadScope">适用线索 <span class="required">*</span></label>
+        <select class="form-input" id="precallLeadScope" required ${disabled}>${renderAssignmentScopeOptions(assignmentLeadScope(row))}</select>
+        <div class="series-form-hint">所选线索类型须同时满足下方条件。</div>
+      </div>`}
       <div class="form-group wide"><div class="form-label">命中类型 <span class="required">*</span></div><select class="form-input" id="precallAttributeType" data-precall-role="attribute-type" ${disabled}>${configuratorOptions.attributeType.map(item => `<option value="${escapeAttr(item)}" ${attributeType === item ? 'selected' : ''}>${escapeHtml(item)}</option>`).join('')}</select></div>
       <div class="form-group wide" id="precallAttributeValueGroup" data-precall-role="attribute-value-group">${attributeValueControl}</div>
       <div class="form-group wide" id="precallLeadStatusGroup" data-precall-role="lead-status-group" style="${config && attributeType !== '线索状态' ? '' : 'display:none'}"><div class="form-label">线索状态 <span class="optional-push-time-tag">选填</span></div>${renderPrecallCheckboxes('precallLeadStatus', strategyPrecallLeadStatusOptions, leadStatuses, readonly)}<div class="series-form-hint">选择后与命中类型按“且（AND）”组合。</div></div>
-      <div class="form-group wide"><div class="form-label">意向车系 <span class="required">*</span></div>${renderPrecallCheckboxes('precallCarSeries', configuratorOptions.carSeries, carSeries, readonly)}</div>
+      <div class="form-group wide"><div class="form-label">意向车系 <span class="required">*</span></div>${renderPrecallCheckboxes('precallCarSeries', seriesOptions, carSeries, readonly)}</div>
     </div></section>
     <section class="dispatch-form-section"><div class="dispatch-section-title">执行动作</div><div class="dispatch-form-grid">
       ${isAliCti ? '' : `<div class="form-group"><div class="form-label">预外呼线路 <span class="required">*</span></div><select class="form-input" id="precallLine" ${disabled}>${configuratorOptions.precallLine.map(item => `<option value="${escapeAttr(item)}" ${(row.precallLine || '请选择') === item ? 'selected' : ''}>${escapeHtml(item)}</option>`).join('')}</select></div>`}
@@ -3077,6 +3088,9 @@ function collectPrecallTaskFormValue() {
   payload.workTimePriority = workTimePriority;
   payload.offWorkPriority = offWorkPriority;
   if (!isAliCti) {
+    const leadScope = getPrecallFormValue(shared.root, 'precallLeadScope');
+    if (!Object.hasOwn(assignmentLeadScopes, leadScope)) return { ok: false, message: '请选择适用线索' };
+    payload.leadScope = leadScope;
     payload.precallLine = precallLine;
     payload.workTimeSkillGroup = workTimeSkillGroup;
     payload.offWorkSkillGroup = offWorkSkillGroup;

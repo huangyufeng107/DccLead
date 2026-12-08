@@ -15,14 +15,14 @@ const nurtureTaskQueues = [
 ];
 
 const contactStatusOptions = [
-  { value: 'connected', label: '已接通' },
+  { value: 'connected', label: '正常接通' },
   { value: 'rejected', label: '客户拒绝' },
-  { value: 'no_answer', label: '未接听' },
-  { value: 'busy', label: '通话中' },
+  { value: 'no_answer', label: '无人接听' },
+  { value: 'busy', label: '忙音/秘书台' },
   { value: 'shutdown', label: '关机' },
   { value: 'out_of_service', label: '停机' },
   { value: 'invalid', label: '空号' },
-  { value: 'wrong_number', label: '错号' }
+  { value: 'wechat_follow_up', label: '企微跟进' }
 ];
 
 const visitResultMap = {
@@ -82,6 +82,8 @@ Object.values(visitResultMap).forEach(options => {
 });
 resultReasonMap.no_answer_dispatch = ['手机响铃无人接听', '忙音/秘书台', '其他'];
 resultReasonMap.dormant_unreachable = ['三天四次无法接通', '用户要求不联系', '其他'];
+resultReasonMap.intent_lead = resultReasonMap.intentional;
+resultReasonMap.closed_invalid = resultReasonMap.invalid;
 
 const planBuyTimeOptions = ['7天内', '15天内', '1个月内', '3个月内', '半年内', '1年内', '暂无计划'];
 const addWecomOptions = ['已添加', '未添加', '客户拒绝', '无需添加'];
@@ -127,7 +129,8 @@ window.getNurtureIntentStoreName = getIntentStoreName;
 const maskedIntentCatalog = {
   series: carSeriesOptions,
   storeName: getIntentStoreName,
-  pickStore: openMaskedIntentStorePicker
+  pickStore: openMaskedIntentStorePicker,
+  contactStatusOptions, genderOptions, intentLevelOptions, purchaseTypeOptions, planBuyTimeOptions, addWecomOptions
 };
 
 let storePickerState = null;
@@ -216,9 +219,9 @@ const nurtureTaskItems = [
     wishlist: [{ car: 'N6 智驾版', config: '极光蓝+棕内饰', note: '优先选高阶智驾包', addTime: '2026-05-16' }]
   },
   {
-    id: 'NT-DR1', queue: 'drive_new', name: '张先生', phone: '138****8888', level: 'H',
+    id: 'NT-DR1', queue: 'drive_new', name: '张先生', phone: '13800008888', level: 'H',
     assignedAt: '2026-09-10 15:05', receivedAt: '2026-09-10 15:10', plannedVisitAt: '2026-09-28 10:00',
-    dueLabel: '今日 14:00', tag: '系统取消', isDriveTask: true,
+    dueLabel: '今日 14:00', tag: '逾期未到店', isDriveTask: true,
     driveInfo: {
       bookingCode: 'YYTJ2026090800125', scheduleCode: 'NEVSP202609080045',
       driveType: '到店试驾', driveVehicle: '粤AC6666（N7·曜石黑）',
@@ -227,7 +230,7 @@ const nurtureTaskItems = [
       cancelTag: '系统取消', dccInitialStatus: '待挽回'
     },
     leadInfo: makeLeadInfo({
-      phone: '138****8888', ipLocation: '广东广州', leadType: '试驾预约线索',
+      phone: '13800008888', ipLocation: '广东广州', leadType: '试驾预约线索',
       leadSource: 'AI外呼排程', firstLeadStatus: '已预约试驾', firstIntentLevel: 'H', initScore: '88分',
       intentCar: 'N7', latestIntentSeries: 'N7', followCount: '2次',
       createTime: '2026-09-08 09:00:00', leadStatus: '逾期未到店',
@@ -336,26 +339,59 @@ function makeDriveScheduleTask(data) {
   };
 }
 
+const t3OriginalStore = 'DLR-GD-GZ-001';
+const t3DemoResponses = [
+  {orderNo: 'TD-T3-DEMO-001', matched: true, name: '林女士（演示）', tail: '3101', series: 'N6', followupTime: '14:00', note: '客户仍选原店，希望改到其他时段。'},
+  {orderNo: 'TD-T3-DEMO-002', matched: true, name: '许先生（演示）', tail: '3102', series: 'N7', followupTime: '15:30', note: '客户希望换到佛山吉泰。'},
+  {orderNo: 'TD-T3-DEMO-003', matched: true, name: '周女士（演示）', tail: '3103', series: 'N7', followupTime: '16:30', note: '演示回访期间原门店已重排。坐席可以照常提交。', storeRescheduled: true},
+  {orderNo: 'TD-T3-DEMO-001', matched: true},
+  {orderNo: 'TD-T3-DEMO-004', matched: false}
+];
+const t3DemoTasks = new Map();
+for (const response of t3DemoResponses) {
+  if (!response.matched || t3DemoTasks.has(response.orderNo)) continue;
+  const task = makeDriveScheduleTask({
+    id: response.orderNo, queue: 'drive_today', name: response.name, phone: '1380000' + response.tail,
+    tag: 'T+3 未重排', dueLabel: '今日 ' + response.followupTime, level: 'B', assignedAt: '2026-12-08 09:00',
+    plannedVisitAt: '2026-12-08 ' + response.followupTime,
+    receivedAt: '2026-12-08 09:00', createTime: '2026-12-08 09:00:00',
+    bookingCode: 'YY-' + response.orderNo, scheduleCode: response.orderNo,
+    driveSeries: response.series, driveTimeSlot: '10:00–11:00', appointmentDate: '2026-12-04',
+    driveStatus: '逾期未到店', ipLocation: '广东广州', leadSource: '人工坐席回访建单',
+    series: response.series, followCount: '0次', leadDesc: '原试驾工单命中 T+3 未重排，待总部回访。',
+    store: getIntentStoreName(t3OriginalStore), storeCode: t3OriginalStore,
+    leadCode: 'LEAD-' + response.orderNo, taskCode: 'HF-' + response.orderNo,
+    t3Demo: response
+  });
+  Object.assign(task.formData, {visitResult: '', visitDesc: '', unfulfilledReason: '', intentCar: response.series});
+  t3DemoTasks.set(response.orderNo, task);
+}
+nurtureTaskItems.unshift(...t3DemoTasks.values());
+window.t3TestDriveDemo = {
+  tasks: () => [...t3DemoTasks.values()],
+  find: orderNo => t3DemoTasks.get(orderNo)
+};
+
 nurtureTaskItems.push(
   makeDriveScheduleTask({
-    id: 'NT-DR2', queue: 'drive_today', name: '李女士', phone: '136****5268', level: 'A', initScore: '76分', dueLabel: '今日 17:30', tag: '临时取消',
+    id: 'NT-DR2', queue: 'drive_today', name: '李女士', phone: '13600005268', level: 'A', initScore: '76分', dueLabel: '今日 17:30', tag: '用户取消',
     assignedAt: '2026-09-10 15:20', receivedAt: '2026-09-10 15:25',
     bookingCode: 'YYTJ2026090900181', scheduleCode: 'NEVSP202609090050', driveVehicle: '粤AD9888（N6·珠光白）', driveSeries: 'N6（E03）— 智享版', driveTimeSlot: '17:30–18:00', appointmentDate: '2026-09-10', driveStatus: '已取消', cancelTag: '用户取消',
     ipLocation: '广东广州', leadSource: '人工坐席回访建单', series: 'N6', followCount: '1次', createTime: '2026-09-09 11:15:00', leadDesc: '客户临时因出差电话告知取消试驾，需回访排查顾虑并协助顺延改期。', store: '广州东风日产天河店', storeCode: 'DLR-GD-GZ-001', buyTime: '1个月内', carModel: 'N6 2026款 智享版', leadRemark: '客户表示对N6外观与空间很喜欢，希望能周末重新约试驾。', leadCode: '1846296533270721', taskCode: '2026090917300000031', gender: '女',
     visitRecords: []
   }),
   makeDriveScheduleTask({
-    id: 'NT-DR3', queue: 'drive_overdue', name: '陈先生', phone: '139****3176', level: 'B', initScore: '65分', dueLabel: '逾期 2 h', tag: '临时取消',
+    id: 'NT-DR3', queue: 'drive_overdue', name: '陈先生', phone: '13900003176', level: 'B', initScore: '65分', dueLabel: '逾期 2 h', tag: '门店取消',
     assignedAt: '2026-09-09 10:30', receivedAt: '2026-09-09 10:35',
     bookingCode: 'YYTJ2026090800156', scheduleCode: 'NEVSP202609080048', driveVehicle: '粤AE3108（天籁·曜石黑）', driveSeries: '天籁（L34）— 智驾版', driveTimeSlot: '10:00–10:30', appointmentDate: '2026-09-09', driveStatus: '已取消', cancelTag: '门店取消',
     ipLocation: '广东佛山', leadSource: 'AI外呼排程', series: '天籁', followCount: '2次', createTime: '2026-09-08 15:40:00', leadDesc: '专营店因试驾车辆调配冲突取消，需总部坐席致电安抚并协助更换门店或改期。', store: '广州东风日产天河店', storeCode: 'DLR-GD-GZ-001', buyTime: '3个月内', carModel: '天籁 2.0T 智驾版', leadRemark: '已取消，坐席需致电致歉并协助改约就近门店。', leadCode: '1846296533270722', taskCode: '2026090910000000032', gender: '男',
     visitRecords: []
   }),
   makeDriveScheduleTask({
-    id: 'NT-DR4', queue: 'drive_future', name: '王女士', phone: '135****8602', level: 'B', initScore: '62分', dueLabel: '3d后 09:30', tag: '门店取消',
+    id: 'NT-DR4', queue: 'drive_future', name: '王女士', phone: '13500008602', level: 'B', initScore: '62分', dueLabel: '3d后 09:30', tag: '门店取消',
     assignedAt: '2026-09-10 09:15', receivedAt: '2026-09-10 09:20', plannedVisitAt: '2026-09-12 09:30',
     bookingCode: 'YYTJ2026091000203', scheduleCode: 'NEVSP202609100054', driveVehicle: '粤AB5201（探陆·砂岩棕）', driveSeries: '探陆（T33）— 四驱版', driveTimeSlot: '09:30–10:00', appointmentDate: '2026-09-12', driveStatus: '已取消', cancelTag: '门店取消',
-    ipLocation: '广东深圳', leadSource: '人工坐席回访建单', series: '探陆', followCount: '1次', createTime: '2026-09-10 09:05:00', leadDesc: '探陆四驱版试驾逾期未到店，需坐席跟进了解未到店原因并重新激活。', store: '深圳东风日产南山店', storeCode: 'DLR-GD-SZ-002', buyTime: '1个月内', carModel: '探陆 380VC-TURBO 四驱版', leadRemark: '计划再次电话核实客户意向。', leadCode: '1846296533270723', taskCode: '2026091209300000033', gender: '女',
+    ipLocation: '广东深圳', leadSource: '人工坐席回访建单', series: '探陆', followCount: '1次', createTime: '2026-09-10 09:05:00', leadDesc: '门店因试驾车辆调配取消，T+1 未回访，坐席已约客户再次联系。', store: '深圳东风日产南山店', storeCode: 'DLR-GD-SZ-002', buyTime: '1个月内', carModel: '探陆 380VC-TURBO 四驱版', leadRemark: '计划再次电话核实客户意向。', leadCode: '1846296533270723', taskCode: '2026091209300000033', gender: '女',
     visitRecords: []
   })
 );
@@ -595,7 +631,7 @@ function renderNurtureTaskTopbar({masked = false, assistantCollapsed = isNurture
 function handleNurtureOutboundAction(page, action, redraw, dialPhone) {
   if (['dial', 'open-dial-modal', 'submit-dial'].includes(action) && dialPhone === null) {
     outboundDialModalOpen = false;
-    showToast?.('当前任务的隐私号不可拨', false);
+    showToast?.('当前任务的虚拟号不可拨', false);
     redraw();
     return;
   }
@@ -654,7 +690,7 @@ function handleNurtureOutboundAction(page, action, redraw, dialPhone) {
   if (action === 'submit-dial') {
     outboundDialModalOpen = false;
     outboundCallState = 'calling';
-    showToast?.(dialPhone === undefined ? `正在拨打 ${getActiveTask()?.phone || '当前任务号码'}` : '已模拟发起隐私号外拨', true);
+    showToast?.(dialPhone === undefined ? `正在拨打 ${getActiveTask()?.phone || '当前任务号码'}` : '已模拟发起虚拟号外拨', true);
     redraw();
     return;
   }
@@ -672,7 +708,7 @@ function handleNurtureOutboundAction(page, action, redraw, dialPhone) {
     redraw();
     return;
   }
-  const labels = { pause: '联友 VCP 已暂停', dial: dialPhone === undefined ? '已模拟发起外拨' : '已模拟发起隐私号外拨', answer: '已模拟接听' };
+  const labels = { pause: '联友 VCP 已暂停', dial: dialPhone === undefined ? '已模拟发起外拨' : '已模拟发起虚拟号外拨', answer: '已模拟接听' };
   if (labels[action]) { showToast?.(labels[action], true); return; }
 }
 
@@ -718,6 +754,7 @@ function renderOutboundDialModal(maskedPhone) {
 // ==================== 左栏渲染 ====================
 // 试驾排程场景：提取“取消发起方”标准标签与优先级视觉配色（异常取消线索 100% 具备）
 function getDriveCancelPartyBadge(item) {
+  if (item.t3Demo) return {text: item.tag, style: 'background:#fff7ed; color:#9a3412; border:1px solid #fed7aa;'};
   const cancelTag = item.driveInfo?.cancelTag || item.cancelTag;
   if (cancelTag === '门店取消' || cancelTag === '专营店取消') {
     return {
@@ -778,20 +815,18 @@ function renderTaskCard(item) {
   const isCritical = item.tag === '关键提醒' || (item.isDriveTask && item.queue === 'drive_overdue');
   const intentSeries = item.leadInfo?.latestIntentSeries || item.leadInfo?.intentCar || '—';
   const driveBadge = item.isDriveTask ? getDriveCancelPartyBadge(item) : null;
-  return `<button type="button" class="nt-task-card ${isActive?'active':''} ${isCritical?'critical':''}" data-task-id="${item.id}" data-queue="${item.queue}">
+  return `<button type="button" class="nt-task-card ${isActive?'active':''} ${isCritical?'critical':''}" data-task-id="${item.id}" data-queue="${item.queue}" aria-pressed="${isActive}">
     <div class="nt-task-card-top">
-      <span class="nt-task-identity">
-        <span class="nt-task-name">${esc(item.name)}</span>
-        <span class="nt-task-level" style="background:${levelTone.background};color:${levelTone.color};border-color:${levelTone.border}">${item.level}级</span>
-        ${isCritical && !item.isDriveTask ? '<span class="nt-task-tag">关键提醒</span>' : ''}
-        ${driveBadge ? `<span class="nt-task-tag" style="${driveBadge.style} font-size:10px; padding:1px 5px; border-radius:3px; font-weight:600; flex-shrink:0; white-space:nowrap;">${esc(driveBadge.text)}</span>` : ''}
-      </span>
+      <span class="nt-task-name" title="${esc(item.name)}">${esc(item.name)}</span>
       <span class="nt-task-time">${esc(item.dueLabel)}</span>
     </div>
     <div class="nt-task-card-bottom">
       <span class="nt-task-phone">${esc(item.phone)}</span>
       <span class="nt-task-separator">·</span>
-      <span class="nt-task-series">${esc(intentSeries)}</span>
+      <span class="nt-task-series" title="${esc(intentSeries)}">${esc(intentSeries)}</span>
+      ${item.isDriveTask ? '' : `<span class="nt-task-level" style="background:${levelTone.background};color:${levelTone.color};border-color:${levelTone.border}">${item.level}级</span>`}
+      ${isCritical && !item.isDriveTask ? '<span class="nt-task-tag">关键提醒</span>' : ''}
+      ${driveBadge ? `<span class="nt-task-tag" style="${driveBadge.style}">${esc(driveBadge.text)}</span>` : ''}
     </div>
   </button>`;
 }
@@ -928,6 +963,22 @@ function switchNurtureTaskScope(nextScope) {
 }
 
 window.openMaskedSeatWorkbench = () => switchNurtureTaskScope('masked');
+window.openT3TestDriveWorkbench = () => switchNurtureTaskScope('drive');
+window.getDemoSeatDriveTasks = () => nurtureTaskItems.filter(task => task.isDriveTask);
+window.getDemoOrdinaryDriveTasks = () => nurtureTaskItems.filter(task => task.testDriveBooking && task.lastVisitSaved);
+window.openSeatDriveTask = function (id) {
+  const task = nurtureTaskItems.find(row => row.id === id && (row.isDriveTask || row.testDriveBooking));
+  if (!task) return;
+  showNurtureTaskPage();
+  window.__switchNurtureMainTab('my_task');
+  maskedSeatOpen = false;
+  activeNurtureTaskScope = task.isDriveTask ? 'drive' : 'nurture';
+  activeNurtureTaskId = task.id;
+  activeNurtureTaskQueue = task.queue;
+  collapsedQueues[task.queue] = false;
+  activeRightTab = 'details';
+  renderNurtureTaskPage();
+};
 
 function renderLeftPanel() {
   const isDriveScope = activeNurtureTaskScope === 'drive';
@@ -941,7 +992,7 @@ function renderLeftPanel() {
       ${renderNurtureScopeSelector()}
       <div class="nt-search-box">
         <input type="text" class="nt-search-input" placeholder="手机号搜索" id="nurtureSearchInput" value="${esc(nurtureSearchKeyword)}"/>
-        <button type="button" class="nt-search-icon-btn" id="nurtureSearchBtn">
+        <button type="button" class="nt-search-icon-btn" id="nurtureSearchBtn" aria-label="查询">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
         </button>
         <button type="button" class="nt-filter-icon-btn${filtersActive ? ' is-active' : ''}" title="${filtersActive ? '更多筛选（已启用）' : '更多筛选'}" aria-label="${filtersActive ? '更多筛选（已启用）' : '更多筛选'}" aria-haspopup="dialog" aria-controls="ntFilterDialog">
@@ -1058,18 +1109,21 @@ function renderLeadInfoSection(task) {
     const valHtml = isScore ? `<span style="color:#2563eb;font-weight:700;">${esc(val)}</span>` : (isEmpty?'-':esc(val));
     return `<div class="nt-lead-detail-row"><span class="nt-lead-detail-label">${esc(displayLabel)}${scoreHelp}</span><span class="nt-lead-detail-value ${isEmpty?'empty':''}" title="${esc(val)}">${valHtml}</span>${copyable&&!isEmpty?`<button type="button" class="nt-lead-detail-copy" title="复制" data-copy="${esc(val)}">${copyIcon}</button>`:''}</div>`;
   };
-  const renderDisclosure = (group,index,openIndex) => `<details class="nt-lead-detail-group nt-lead-detail-disclosure" ${index===openIndex?'open':''}>
+  return renderNurtureLeadDisclosures(groups, isDrive ? 0 : 1, renderField,
+    isDrive ? 'nt-drive-lead-details' : 'nt-nurture-lead-details');
+}
+
+function renderNurtureLeadDisclosures(groups, openIndex, renderField, className, name = '') {
+  const renderDisclosure = (group,index) => `<details class="nt-lead-detail-group nt-lead-detail-disclosure" ${name ? `name="${esc(name)}"` : ''} ${index === openIndex ? 'open' : ''}>
     <summary>
       <span class="nt-disclosure-main"><b>${esc(group.title)}</b><small>${esc(group.summary||'点击查看详细字段')}</small></span>
       <span class="nt-disclosure-meta"><em>${group.fields.length}项</em><span class="nt-disclosure-state"><span class="when-closed">展开</span><span class="when-open">收起</span></span></span>
     </summary>
     <div class="nt-lead-detail-list">${group.fields.map(renderField).join('')}</div>
   </details>`;
-  if (isDrive) {
-    return `<div class="nt-lead-details-view nt-drive-lead-details">${groups.map((group,index)=>renderDisclosure(group,index,0)).join('')}</div>`;
-  }
-  return `<div class="nt-lead-details-view nt-nurture-lead-details">${groups.map((group,index)=>renderDisclosure(group,index,1)).join('')}</div>`;
+  return `<div class="nt-lead-details-view ${esc(className)}">${groups.map(renderDisclosure).join('')}</div>`;
 }
+window.renderNurtureLeadDisclosures = renderNurtureLeadDisclosures;
 
 function renderTimelineEntry(task) {
   const collapsed = collapsedSections.timeline;
@@ -1126,6 +1180,8 @@ function renderDriveRecoveryForm(task) {
   const unfulfilledDisabled = !['CONNECTED', 'connected', 'CUSTOMER_REJECTED', 'rejected'].includes(cs);
   const vr = f.visitResult !== undefined ? f.visitResult : (['CONNECTED', 'connected'].includes(cs) ? 'dispatch_store' : '');
   const isNextVisit = vr === 'next_visit' || vr === '下次回访';
+  const isT3Reschedule = task.t3Demo && vr === 'test_drive';
+  const visitOptions = task.t3Demo ? [...driveVisitResultOptions, {value: 'test_drive', label: '试驾排程下发'}] : driveVisitResultOptions;
   const lc = intentLevelOptions.find(l => l.value === (f.intentLevel || task.level)) || {};
 
   const selectHtml = (field, label, options, currentVal, placeholder, disabled, isNav, isReq) => {
@@ -1165,7 +1221,7 @@ function renderDriveRecoveryForm(task) {
         ${selectHtml('unfulfilledReason', '未履约原因', unfulfilledReasonOptions, unfulfilledDisabled ? '' : f.unfulfilledReason, unfulfilledDisabled ? '需接听或拒绝后解锁' : '请选择未履约原因', unfulfilledDisabled, false, false)}
 
         <!-- 3、回访结果（4项枚举：请选择、下次回访、回访完成、下发门店） -->
-        ${selectHtml('visitResult', '回访结果', driveVisitResultOptions, vr, '请选择', false, false, true)}
+        ${selectHtml('visitResult', '回访结果', visitOptions, vr, '请选择', false, false, true)}
 
         <!-- 4、下次回访时间（回访结果=下次回访时激活并标为必填） -->
         <div class="nt-form-item ${!isNextVisit ? 'nt-form-item-disabled' : ''}" data-field="nextVisitTime">
@@ -1181,18 +1237,22 @@ function renderDriveRecoveryForm(task) {
 
         <!-- 7、意向门店 -->
         ${selectHtml('intentStore', '意向门店', intentStoreOptions, f.intentStore || 'DLR-GD-GZ-001', '请选择意向专营店', false, true, true)}
+        ${isT3Reschedule ? selectHtml('intentCar', '预约车系', carSeriesOptions.map(value => ({value, label: value})), f.intentCar, '请选择预约车系', false, false, true) : ''}
+        ${isT3Reschedule && !task.t3Submission ? maskedSeatWorkbench.renderOrdinaryDrive(task, {...f, contactStatus: cs.toLowerCase()}) : ''}
+        ${task.t3Submission ? `<p class="nt-form-item-wide nt-masked-feedback" role="status">${esc(task.t3Submission.route)} · ${esc(task.t3Submission.result)}</p>` : ''}
+        <div class="nt-form-item-wide"><button type="button" class="nt-btn nt-btn-default" data-action="drive-workorder">查看原试驾工单</button></div>
 
         <!-- 8、回访描述（整宽多行文本域） -->
         <div class="nt-form-item nt-form-item-wide" data-field="visitDesc">
           <label><span class="req" style="color:#ef4444;margin-right:2px;">*</span>回访描述</label>
-          <textarea class="nt-form-ctl nt-textarea" data-input="visitDesc" rows="3" placeholder="请输入本次试驾后回访详细纪要（沟通内容、未履约原因分析、后续跟进结论等）">${esc(f.visitDesc || '')}</textarea>
+          <textarea class="nt-form-ctl nt-textarea" data-input="visitDesc" maxlength="100" rows="3" placeholder="请输入本次试驾后回访详细纪要（沟通内容、未履约原因分析、后续跟进结论等）">${esc(f.visitDesc || '')}</textarea>
         </div>
       </div>
 
       <div class="nt-form-actions">
         <button type="button" class="nt-btn nt-btn-disabled" disabled>智能体填单</button>
         <button type="button" class="nt-btn nt-btn-default" data-action="drive-pause">暂存</button>
-        <button type="button" class="nt-btn nt-btn-primary" data-action="drive-submit">提交回访记录</button>
+        <button type="button" class="nt-btn nt-btn-primary" data-action="drive-submit" ${isT3Reschedule && task.t3Submission ? 'disabled' : ''}>提交回访记录</button>
         <div class="nt-more-wrap">
           <button type="button" class="nt-btn nt-btn-ghost" data-action="toggle-more"><span class="nt-more-dots">⋯</span></button>
           <div class="nt-more-menu ${moreActionsOpen ? 'show' : ''}">
@@ -1278,6 +1338,19 @@ async function submitManualVisit() {
   if (!task || task.isDriveTask || visitSubmitBusy) return;
   const original = { ...task.formData };
   if (!original.contactStatus || !original.visitResult) { showToast?.('请选择接触状态和回访结果', false); return; }
+  const rules = getNurtureVisitRules(original.contactStatus, original.visitResult);
+  const option = rules.results.find(item=>item.value===original.visitResult);
+  const invalid = option?.disabled ? '当前接触状态不能选择这项回访结果。'
+    : option && rules.requireLevel && !(original.intentLevel || rules.defaultLevel) ? '请选择意向级别。'
+    : rules.dispatch && !original.intentCar ? '请选择意向车辆。'
+    : rules.dispatch && !original.intentStore ? '请选择意向门店。'
+    : original.contactStatus === 'rejected' && !original.abnormalReason ? '请选择异常原因。'
+    : rules.reasons.length && !original.resultReason ? '请选择结果原因。'
+    : original.visitResult==='closed_lost' && !original.competitorCar?.trim() ? '请填写战败车型。' : '';
+  if (invalid) { visitSubmitError = invalid; renderNurtureTaskPage(); return; }
+  const invalidDate = document.querySelector('#ntVisitForm input[type="datetime-local"]:invalid');
+  if (invalidDate) { invalidDate.reportValidity(); return; }
+  if (!confirmDormantUnreachable(original.visitResult, task.visitRecords)) return;
   const session = visitScoreSession;
   if (!session) return;
   visitSubmitBusy = true; visitSubmitError = ''; visitRuleDialog = null;
@@ -1295,20 +1368,27 @@ async function submitManualVisit() {
   await saveManualVisit(task, original, false, session, decision);
 }
 
-async function saveManualVisit(task, original, converted, session, decision) {
+async function saveManualVisit(task, original, converted, session, decision, allowFullDrive = false) {
   const candidate = converted ? DccLowScoreVisit.conversion(original, decision.actions) : { ...original };
   if (!candidate.visitDesc?.trim()) {
     visitSubmitBusy = false; session.release(); visitRuleDialog = null;
     visitSubmitError = '请填写回访描述后重新提交。'; renderNurtureTaskPage(); return;
   }
-  const requiresFollowUp = ['next_visit','intentional','considering','appointment','test_drive','callback','sms_followup','reject_call'].includes(candidate.visitResult);
+  const requiresFollowUp = ['next_visit','intentional','considering','appointment','callback','sms_followup','reject_call'].includes(candidate.visitResult);
   if (requiresFollowUp && !candidate.nextVisitTime) {
     visitSubmitBusy = false; session.release(); visitRuleDialog = null;
     visitSubmitError = converted ? '转换后的回访结果需要填写下次回访时间；请补充后重新提交。' : '当前回访结果需要填写下次回访时间。'; renderNurtureTaskPage(); return;
   }
+  if (candidate.visitResult === 'test_drive' && !allowFullDrive && window.maskedSeatWorkbench.confirmOrdinaryDrive(
+    task, candidate, () => saveManualVisit(task, original, converted, session, decision, true),
+    () => { visitSubmitBusy = false; session.release(); renderNurtureTaskPage(); }
+  )) return;
   visitSubmitBusy = true; visitRuleDialog = null; renderNurtureTaskPage();
   try {
     const saved = await DccLowScoreVisit.save(candidate);
+    if (saved.visitResult === 'test_drive' && session.current()) {
+      saved.testDriveBooking = window.maskedSeatWorkbench.bookOrdinaryDrive(task, saved, allowFullDrive);
+    }
     if (!session.current()) { visitSubmitBusy = false; return; }
     if (JSON.stringify(task.formData) !== JSON.stringify(original)) throw new Error('填写内容已变化，请核对后重新提交。');
     const originalLeadStatus = task.leadInfo?.leadStatus;
@@ -1317,11 +1397,11 @@ async function saveManualVisit(task, original, converted, session, decision) {
     task.level = saved.intentLevel || task.level;
     if (converted) task.leadInfo.leadStatus = saved.leadStatus;
     else if (saved.visitResult === DccLowScoreVisit.DORMANT) task.leadInfo.leadStatus = '休眠失联';
-    const resultLabel = Object.values(visitResultMap).flat().find(item=>item.value === saved.visitResult)?.label || DccLowScoreVisit.visitResultLabel(saved.visitResult);
+    const resultLabel = [...getReturnVisitResultOptions(),...Object.values(visitResultMap).flat()].find(item=>item.value === saved.visitResult)?.label || DccLowScoreVisit.visitResultLabel(saved.visitResult);
     const contactLabel = contactStatusOptions.find(item=>item.value === saved.contactStatus)?.label || saved.contactStatus;
     const time = new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Shanghai' }).slice(0,16);
     task.formData.lastVisitTime = time;
-    task.visitRecords = [{ round: (task.visitRecords || []).length + 1, result: resultLabel, visitResult: resultLabel, status: contactLabel, contactStatus: contactLabel, intentLevel: saved.intentLevel, time, agent: '当前坐席', desc: saved.visitDesc, resultReason: saved.resultReason, remark: converted ? '低分规则转换（原型模拟）' : saved.remark }, ...(task.visitRecords || [])];
+    task.visitRecords = [{ round: (task.visitRecords || []).length + 1, result: resultLabel, visitResult: resultLabel, status: contactLabel, contactStatus: contactLabel, intentLevel: saved.intentLevel, time, agent: '当前坐席', desc: saved.visitDesc, resultReason: saved.resultReason, remark: saved.testDriveBooking ? window.maskedSeatWorkbench.driveSummary(saved.testDriveBooking) : converted ? '低分规则转换（原型模拟）' : saved.remark }, ...(task.visitRecords || [])];
     task.visitRuleAudit = [...(task.visitRuleAudit || []), { time, original: { ...original, leadStatus: originalLeadStatus }, final: { ...saved, leadStatus: task.leadInfo?.leadStatus }, converted, score: decision.score, range: decision.range ? { ...decision.range } : null, source: 'manual-prototype' }];
     window.DccLowScoreDispatch?.recordManual(task, original, saved, decision, converted, '', originalLeadStatus, session.originMode);
     task.lastVisitSaved = { time, result: resultLabel, converted };
@@ -1332,7 +1412,7 @@ async function saveManualVisit(task, original, converted, session, decision) {
       session.status = decision.score == null ? 'none' : 'ready';
     }
     renderNurtureTaskPage();
-    showToast?.(converted ? `已按系统规则保存为${resultLabel}（原型演示）` : '回访工单已保存（原型演示）', true);
+    showToast?.(saved.testDriveBooking ? '试驾排程已下发（原型演示）' : converted ? `已按系统规则保存为${resultLabel}（原型演示）` : '回访工单已保存（原型演示）', true);
   } catch (error) {
     window.DccLowScoreDispatch?.recordManual(task, original, original, decision, converted, error.message, task.leadInfo?.leadStatus, session.originMode);
     visitSubmitBusy = false; session.release(); visitSubmitError = error.message;
@@ -1345,16 +1425,25 @@ function renderVisitForm(task) {
   const f = task.formData || {};
   const cs = f.contactStatus || '';
   const vr = f.visitResult || '';
-  const resultOptions = cs ? [...(visitResultMap[cs] || [])] : [];
-  if (cs && task.lastVisitSaved?.converted && vr && !resultOptions.some(option=>option.value===vr)) resultOptions.push({value:vr,label:DccLowScoreVisit.visitResultLabel(vr)});
-  const reasonOptions = vr ? [...(resultReasonMap[vr] || [])] : [];
-  if (task.lastVisitSaved?.converted && f.resultReason && !reasonOptions.includes(f.resultReason)) reasonOptions.push(f.resultReason);
-  if (task.lastVisitSaved?.converted && f.intentLevel && !intentLevelOptions.some(option=>option.value===f.intentLevel)) intentLevelOptions.push({value:f.intentLevel,label:f.intentLevel,color:'#64748b'});
-  const selRes = resultOptions.find(r => r.value === vr);
-  const conversionConfig = window.DccLowScoreVisit?.getDemo();
-  const conversionNeedsFollow = vr === window.DccLowScoreVisit?.NO_ANSWER && conversionConfig?.rules?.some(rule=>['next_visit','test_drive'].includes(rule.actions.visitResult));
-  const showFollow = !!(conversionNeedsFollow || selRes?.needFollowTime || ['next_visit','intentional','considering','appointment','test_drive','callback','sms_followup'].includes(vr));
-  const showStore = !!(selRes?.needStoreVisit || ['appointment','test_drive'].includes(vr));
+  const rules = getNurtureVisitRules(cs, vr);
+  if (rules.defaultLevel && (rules.lockLevel || !rules.intentLevels.includes(f.intentLevel))) f.intentLevel = rules.defaultLevel;
+  const visitDates = nurtureVisitDateBounds();
+  const visitDate = (field,show) => `<input type="datetime-local" class="nt-form-ctl nt-input" data-input="${field}"
+    min="${visitDates.min}" max="${visitDates.max}" ${show ? '' : 'disabled'}
+    value="${esc(show ? (f[field] || '').replace(' ','T').slice(0,16) : '')}">`;
+  const resultOptions = rules.results;
+  if (vr && !resultOptions.some(option=>option.value===vr)) {
+    const historical = Object.values(visitResultMap).flat().find(option=>option.value===vr);
+    if (historical) resultOptions.push({...historical, historical:true});
+  }
+  if (cs && task.lastVisitSaved?.converted && vr && !resultOptions.some(option=>option.value===vr)) resultOptions.push({value:vr,label:DccLowScoreVisit.visitResultLabel(vr),historical:true});
+  const reasonOptions = rules.reasons.slice();
+  if (f.resultReason && !reasonOptions.some(option=>option.value===f.resultReason)) {
+    reasonOptions.push({value:f.resultReason,label:f.resultReason,historical:true});
+  }
+  const levelOptions = rules.intentLevels.map(value=>({value,label:value,color:intentLevelOptions.find(item=>item.value===value)?.color || '#64748b'}));
+  const showFollow = rules.next;
+  const showStore = rules.dispatch && vr !== 'test_drive';
   const lc = intentLevelOptions.find(l => l.value === (f.intentLevel || task.level)) || {};
 
   const selectHtml = (field, label, options, currentVal, placeholder, disabled, isNav) => {
@@ -1374,7 +1463,7 @@ function renderVisitForm(task) {
             <span class="nt-select-arrow">⌄</span>
           </button>
           <div class="nt-select-dropdown">
-            ${options.map(o=>`<div class="nt-select-option ${currentVal===o.value?'selected':''}" data-option="${esc(o.value)}">${field==='intentLevel'?`<span style="color:${o.color}">${esc(o.label)}</span>`:esc(o.label)}</div>`).join('')}
+            ${options.filter(o=>!o.historical).map(o=>`<div class="nt-select-option ${currentVal===o.value?'selected':''}" data-option="${esc(o.value)}" ${o.disabled ? 'aria-disabled="true"' : ''}>${field==='intentLevel'?`<span style="color:${o.color}">${esc(o.label)}</span>`:esc(o.label)}</div>`).join('')}
           </div>
         </div>`
       }
@@ -1385,24 +1474,29 @@ function renderVisitForm(task) {
     <div class="nt-section-header static"><span class="nt-section-title">回访提交</span></div>
     <div class="nt-section-body">
       ${task.lastVisitSaved ? `<div class="nt-visit-saved" role="status">最近保存：${esc(task.lastVisitSaved.result)} · ${esc(task.lastVisitSaved.time)} · 线索状态：${esc(task.leadInfo?.leadStatus || '—')} · 意向级别：${esc(task.level)}</div>` : ''}
+      ${task.testDriveBooking ? `<button type="button" class="nt-btn nt-btn-default" data-action="drive-workorder">查看试驾排程工单</button>` : ''}
+
       ${visitSubmitError ? `<div class="nt-visit-save-error" role="alert">${esc(visitSubmitError)}</div>` : ''}
       <div class="nt-form-grid" ${visitSubmitBusy ? 'inert' : ''}>
         ${selectHtml('contactStatus', '接触状态', contactStatusOptions, cs, '请选择', false, false)}
         ${selectHtml('gender', '性别', genderOptions.map(g=>({value:g,label:g})), f.gender, '请选择', false, false)}
         ${selectHtml('visitResult', '回访结果', resultOptions, vr, cs?'请选择':'请先选择接触状态', !cs, false)}
-        ${selectHtml('intentLevel', '意向级别', intentLevelOptions, f.intentLevel || task.level, '请选择', false, false)}
-        <div class="nt-form-item"><label>备用电话</label><input type="text" class="nt-form-ctl nt-input" data-input="altPhone" placeholder="请输入" value="${esc(f.altPhone||'')}"/></div>
+        ${selectHtml('intentLevel', '意向级别', levelOptions, f.intentLevel || '', '请选择', rules.lockLevel, false)}
+        <div class="nt-form-item"><label>备用电话</label><input type="text" class="nt-form-ctl nt-input" data-input="altPhone" placeholder="请输入" maxlength="11" value="${esc(f.altPhone||'')}"/></div>
         <div class="nt-form-item nt-form-item-plain"><label>上次回访时间</label><div class="nt-form-ctl nt-plain">${esc(f.lastVisitTime||'-')}</div></div>
-        <div class="nt-form-item ${showFollow?'':'nt-hidden'}" data-field="nextVisitTime"><label>下次回访时间</label><input type="text" class="nt-form-ctl nt-input nt-date-input" data-date="nextVisitTime" placeholder="请选择日期" readonly value="${esc(f.nextVisitTime||'')}"/></div>
+        <div class="nt-form-item" data-field="nextVisitTime"><label>下次回访时间</label>${visitDate('nextVisitTime',showFollow)}</div>
         ${selectHtml('intentCar', '意向车辆', carSeriesOptions.map(c=>({value:c,label:c})), f.intentCar, '请选择', false, false)}
-        ${selectHtml('intentStore', '意向门店', intentStoreOptions, f.intentStore, '请选择', false, true)}
+        ${selectHtml('intentStore', '意向门店', intentStoreOptions, f.intentStore, '请选择', !rules.dispatch, true)}
         ${selectHtml('purchaseType', '购车方式', purchaseTypeOptions.map(p=>({value:p,label:p})), f.purchaseType, '请选择', false, false)}
         ${selectHtml('planBuyTime', '计划购买时间', planBuyTimeOptions.map(p=>({value:p,label:p})), f.planBuyTime, '请选择', false, false)}
         ${selectHtml('wecomStatus', '添加企微', addWecomOptions.map(w=>({value:w,label:w})), f.wecomStatus, '请选择', false, false)}
-        <div class="nt-form-item ${showStore?'':'nt-hidden'}" data-field="expectStoreTime"><label>预计到店时间</label><input type="text" class="nt-form-ctl nt-input nt-date-input" data-date="expectStoreTime" placeholder="请选择日期" readonly ${!showStore?'disabled':''} value="${esc(f.expectStoreTime||'')}"/></div>
-        ${reasonOptions.length?selectHtml('resultReason', '结果原因', reasonOptions.map(r=>({value:r,label:r})), f.resultReason, '请选择', false, false):''}
+        <div class="nt-form-item ${vr === 'test_drive' ? 'nt-hidden' : ''}" data-field="expectStoreTime"><label>预计到店时间</label>${visitDate('expectStoreTime',showStore)}</div>
+        ${selectHtml('resultReason', '结果原因', reasonOptions, rules.reasons.length ? f.resultReason : '', '请选择', !rules.reasons.length, false)}
+        ${rules.abnormal.length ? selectHtml('abnormalReason', '异常原因', rules.abnormal, f.abnormalReason, '请选择', false, false) : ''}
+        ${vr==='closed_lost' ? `<div class="nt-form-item"><label>战败车型</label><input class="nt-form-ctl nt-input" data-input="competitorCar" value="${esc(f.competitorCar || '')}" placeholder="请输入竞品品牌和车型"></div>` : ''}
         <div class="nt-form-item nt-form-item-wide"><label>回访描述</label><textarea class="nt-form-ctl nt-textarea" data-input="visitDesc" rows="3" placeholder="请输入本次沟通内容、客户异议与已确认结论">${esc(f.visitDesc||'')}</textarea></div>
-        <div class="nt-form-item nt-form-item-wide"><label>备注信息</label><textarea class="nt-form-ctl nt-textarea" data-input="remark" rows="2" placeholder="补充需要协同或特别关注的事项">${esc(f.remark||'')}</textarea></div>
+        <div class="nt-form-item nt-form-item-wide"><label>备注信息</label><textarea class="nt-form-ctl nt-textarea" data-input="remark" maxlength="100" rows="2" placeholder="补充需要协同或特别关注的事项">${esc(f.remark||'')}</textarea></div>
+        ${vr === 'test_drive' ? window.maskedSeatWorkbench.renderOrdinaryDrive(task, f) : ''}
       </div>
       <div class="nt-form-actions">
         <button type="button" class="nt-btn nt-btn-disabled" disabled>智能体填单</button>
@@ -1800,7 +1894,7 @@ function renderTaskOverview(task) {
   const overdueMatch = String(task.dueLabel || '').match(/^逾期\s*(\d+)\s*d$/i);
   const dueText = overdueMatch ? `已逾期 ${overdueMatch[1]} 天` : (task.dueLabel || '待处理');
   const isOverdueTask = task.queue === 'drive_overdue' || task.queue === 'normal_overdue' || String(task.dueLabel || '').includes('逾期');
-  const dueHtml = isOverdueTask ? `<strong style="color:#dc2626;">${esc(dueText)}</strong>` : esc(dueText);
+  const dueHtml = isOverdueTask ? `<strong class="nt-overview-overdue">${esc(dueText)}</strong>` : esc(dueText);
   const planTime = task.formData?.planBuyTime || info.buyTime || '待确认';
   const intentSeries = info.latestIntentSeries || task.formData?.intentCar || info.intentCar || '意向车型';
   const followCount = String(info.followCount || '0次').replace(/次$/, '');
@@ -1825,7 +1919,7 @@ function renderTaskOverview(task) {
           return `任务编号 ${esc(task.id)} · ${esc(badge.text)} · ${dueHtml}`;
         })()}</div>
       </div>
-      <div class="nt-overview-owner"><span class="nt-overview-level" style="background:${levelColor}12;color:${levelColor}">意向 ${esc(level)}</span><span>当前处理人：张敏</span></div>
+      <div class="nt-overview-owner"><span class="nt-overview-level" style="background:${levelColor}12;color:${levelColor}">意向 ${esc(level)}</span><span title="当前处理人：张敏">当前处理人：张敏</span></div>
     </header>
     ${renderCriticalReminder(task)}
     ${hasCommunicationInsight ? `<div class="nt-overview-insight">
@@ -1857,7 +1951,7 @@ function renderRightPanel(task) {
         <h3>客户辅助信息</h3>
         <button type="button" class="nt-assistant-close" data-nt-assistant-close aria-label="关闭客户辅助信息" title="关闭客户辅助信息">×</button>
       </div>
-      <div class="nt-right-tabs nt-right-tabs-drive">
+      <div class="nt-right-tabs">
         ${driveTabs.map(t=>`<button type="button" class="nt-rt-tab ${activeRightTab===t.k?'active':''}" data-rtab="${t.k}">${esc(t.n)}${t.c!=null?`<span class="nt-rt-count">${t.c}</span>`:''}</button>`).join('')}
       </div>
       <div class="nt-right-body">
@@ -1868,11 +1962,10 @@ function renderRightPanel(task) {
     </aside>`;
   }
 
-  // 常规培育任务保持 100% 原样不变
   const primaryTabs = [
-    { k:'rating', n:'智能预评' },
     { k:'details', n:'线索详情' },
     { k:'records', n:'回访记录', c:(task.visitRecords||[]).length },
+    { k:'rating', n:'智能预评' },
     { k:'profile', n:'客户档案' }
   ];
   const moreTabs = [
@@ -1956,6 +2049,8 @@ window.renderNurtureTaskPage = function() {
 
 // ==================== 事件绑定 ====================
 function bindEvents() {
+  const driveForm = document.querySelector('[data-ordinary-drive]');
+  if (driveForm) window.maskedSeatWorkbench.bindOrdinaryDrive(driveForm, getActiveTask(), maskedIntentCatalog);
   const page = document.getElementById('nurtureMyTaskWorkspace') || document.getElementById('nurtureTaskPage');
   if (!page) return;
   bindCriticalReminderCountdown(page);
@@ -2105,6 +2200,7 @@ function bindEvents() {
     const opt = e.target.closest('.nt-select-option');
     if (opt) {
       e.stopPropagation();
+      if (opt.getAttribute('aria-disabled') === 'true') return;
       const sel = opt.closest('.nt-custom-select');
       if (sel) {
         const field = sel.dataset.select;
@@ -2178,6 +2274,12 @@ function bindEvents() {
       if (a==='pause') { showToast?.('回访任务已暂存', true); return; }
       if (a==='submit') { submitManualVisit(); return; }
       if (a==='drive-pause') { showToast?.('试驾回访记录已暂存', true); return; }
+      if (a==='drive-workorder') {
+        const task = getActiveTask();
+        openManualTestDriveAppointmentLeadPage();
+        openOpsTestDriveDetailPage(task.testDriveBooking?.id || task.id, 'seat', task.id);
+        return;
+      }
       if (a==='drive-submit') {
         const t = getActiveTask();
         if (!t) return;
@@ -2197,6 +2299,24 @@ function bindEvents() {
         if (!f.visitDesc || !f.visitDesc.trim()) {
           showToast?.('请填写回访描述', false);
           return;
+        }
+        const isT3Reschedule = t.t3Demo && f.visitResult === 'test_drive';
+        if (isT3Reschedule) {
+          if (t.t3Submission) return;
+          if (!['CONNECTED', 'WECHAT_FOLLOW_UP'].includes(f.contactStatus) ||
+              !maskedSeatWorkbench.validDriveCar(f.intentCar, f.intentStore, f.driveDate, f.drivePeriod, f.driveCar)) {
+            showToast?.('请确认接触状态，并选择有效的车系、门店、日期、时段和试驾车', false);
+            return;
+          }
+          const sameStore = f.intentStore === t.storeCode;
+          t.t3Submission = {
+            sameStore,
+            route: sameStore ? '同店改约 · 联友试驾排程接口' : '换店重排 · 留资未满试驾排程申请',
+            result: t.t3Demo.storeRescheduled ? '联友已兼容门店重排，本次提交成功（模拟）'
+              : sameStore ? '改约成功（模拟）' : '申请已提交（模拟）',
+            series: f.intentCar, store: getIntentStoreName(f.intentStore),
+            date: f.driveDate, period: f.drivePeriod, car: f.driveCar
+          };
         }
 
         const csItem = driveContactStatusOptions.find(o => o.value === f.contactStatus || (o.value && f.contactStatus && o.value.toLowerCase() === String(f.contactStatus).toLowerCase()));
@@ -2235,15 +2355,18 @@ function bindEvents() {
           intentStore: storeName,
           leadType: leadTypeName,
           nextVisitTime: f.nextVisitTime || '',
-          followStatus: (f.visitResult === 'next_visit' || vrLabel === '下次回访') ? '跟进中' : ((f.visitResult === 'dispatch_store' || vrLabel === '下发门店') ? '已下发' : '已办结')
+          followStatus: isT3Reschedule ? '已提交' : (f.visitResult === 'next_visit' || vrLabel === '下次回访') ? '跟进中' : ((f.visitResult === 'dispatch_store' || vrLabel === '下发门店') ? '已下发' : '已办结')
         };
         if (!t.visitRecords) t.visitRecords = [];
         t.visitRecords.forEach(r => { r.isLatest = false; });
         t.visitRecords.unshift(newRecord);
         t.plannedVisitAt = f.visitResult === 'next_visit' || vrLabel === '下次回访' ? newRecord.nextVisitTime : '';
+        if (t.t3Demo && t.plannedVisitAt) t.dueLabel = t.plannedVisitAt;
         activeRightTab = 'records';
 
-        if (f.visitResult === 'next_visit' || f.visitResult === '下次回访') {
+        if (isT3Reschedule) {
+          showToast?.(t.t3Submission.result, true);
+        } else if (f.visitResult === 'next_visit' || f.visitResult === '下次回访') {
           showToast?.('回访记录提交成功！已生成下次回访任务并同步更新', true);
         } else if (f.visitResult === 'dispatch_store' || f.visitResult === '下发门店') {
           showToast?.('回访记录提交成功！试驾任务已下发至对应意向专营店', true);
@@ -2403,12 +2526,16 @@ function bindEvents() {
 function setFormField(field, value) {
   const task = getActiveTask();
   if (!task.formData) task.formData = {};
+  if ((!task.isDriveTask || task.t3Demo) && ['intentCar','intentStore'].includes(field) && task.formData[field] !== value) {
+    for (const key of ['driveDate','drivePeriod','driveCar']) delete task.formData[key];
+  }
   task.formData[field] = value;
   // 联动：切换接触状态
   if (field === 'contactStatus') {
     if (!task.isDriveTask) {
-      task.formData.visitResult = '';
-      task.formData.resultReason = '';
+      for (const key of ['visitResult','intentLevel','abnormalReason','resultReason','nextVisitTime','expectStoreTime','driveDate','drivePeriod','driveCar']) {
+        task.formData[key] = '';
+      }
     } else {
       if (!['CONNECTED', 'connected', 'CUSTOMER_REJECTED', 'rejected'].includes(value)) {
         task.formData.unfulfilledReason = '';
@@ -2419,6 +2546,10 @@ function setFormField(field, value) {
   if (field === 'visitResult') {
     // A low-score warning must not erase the operator's previously entered reason.
     if (task.isDriveTask || value !== 'no_answer_dispatch') task.formData.resultReason = '';
+    if (!task.isDriveTask) {
+      for (const key of ['nextVisitTime','expectStoreTime','driveDate','drivePeriod','driveCar','competitorCar']) task.formData[key] = '';
+      task.formData.intentLevel = getNurtureVisitRules(task.formData.contactStatus,value).defaultLevel;
+    }
     if (!task.isDriveTask && visitScoreSession) {
       visitRuleDialog = null;
       visitScoreSession.select(value);
@@ -2438,7 +2569,7 @@ function openStorePicker() {
   startStorePicker({
     rows: intentStorePickerRows,
     current: task.formData?.intentStore || '',
-    series: 'N7',
+    series: task.t3Demo ? task.formData.intentCar : 'N7',
     trigger: document.activeElement,
     onSelect: store => {
       setFormField('intentStore', store.code);

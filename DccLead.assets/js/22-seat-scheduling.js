@@ -35,6 +35,7 @@ function getAliCtiSeatOption(employeeId) {
 }
 
 const smsTemplateData = [
+  { id: 5, name: '通用跟进关怀模板', content: '【东风日产】您好，感谢您关注东风日产。如需了解车型、购车权益或预约试驾，欢迎联系您的服务顾问。退订回T', type: '回访短信', status: '启用', createTime: '2026-12-07' },
   { id: 1, name: '到店提醒模板', content: '尊敬的客户，您预约的试驾时间为{time}，地址：{address}，期待您的光临！', type: '提醒短信', status: '启用', createTime: '2026-01-10' },
   { id: 2, name: '跟进回访模板', content: '您好{name}，我是您的专属顾问{agent}，请问您对车型还有什么疑问吗？', type: '回访短信', status: '启用', createTime: '2026-01-15' },
   { id: 3, name: '活动邀约模板', content: '尊敬的客户，{date}我们将举办{event}活动，诚邀您参加，回复1报名。', type: '营销短信', status: '启用', createTime: '2026-02-01' },

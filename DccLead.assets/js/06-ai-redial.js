@@ -360,7 +360,7 @@ function renderAiRedialRuleDetail(rule = {}) {
     hitFields.push(['通话状态', rule.callStatus || getAiRedialCallStatuses(rule)[0] || '']);
     hitFields.push(['外呼标签', getAiRedialOutboundLabels(rule).join('、')]);
   } else if (rule.attributeType === aiRedialMaskedVerificationFailure) {
-    hitFields.push(['业务来源', '抖音掩码留资'], ['重推条件', '计划及实际拨号均须早于隐私号截止时间，且重推次数未用尽']);
+    hitFields.push(['业务来源', '抖音掩码留资'], ['重推条件', '计划及实际拨号均须早于虚拟号截止时间，且重推次数未用尽']);
   }
   const sections = [
     { title: '基础信息', fields: [
@@ -454,8 +454,8 @@ function syncAiRedialMaskedPreview() {
   const minutes = value => (parseInt(value, 10) || 0) * (value.endsWith('天') ? 1440 : value.endsWith('小时') ? 60 : 1);
   const scheduled = Math.max(14 * 60 + 30 + minutes(delay), 14 * 60 + 20 + minutes(interval));
   const time = scheduled >= 1440 ? '次日或更晚' : `${String(Math.floor(scheduled / 60)).padStart(2, '0')}:${String(scheduled % 60).padStart(2, '0')}`;
-  const deadline = scheduled < 900 ? '可重推，实际拨号前再次校验。' : '达到隐私号截止时间，停止重推。';
-  preview.textContent = `示例：上轮 14:20 重推，14:30 核验不通过，隐私号 15:00 失效。次数有剩余时，下轮计划 ${time}，${deadline} 已执行 ${count} 后再失败时，停止重推并转主管待处理。`;
+  const deadline = scheduled < 900 ? '可重推，实际拨号前再次校验。' : '计划跨过当前号码有效期，拨号前使用承接系统续取的可用号码。';
+  preview.textContent = `示例：上轮 14:20 重推，14:30 核验不通过，当前虚拟号有效期至 15:00。次数有剩余时，下轮计划 ${time}，${deadline} 已执行 ${count} 后再失败时，停止重推并转主管待处理。`;
 }
 
 function syncAiRedialLeadStatusFields() {

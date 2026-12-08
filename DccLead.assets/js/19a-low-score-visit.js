@@ -12,8 +12,8 @@
     const dictionary = typeof DICTIONARY_ITEMS === 'undefined' ? null : DICTIONARY_ITEMS;
     const enabled = key => (dictionary?.[key] || []).filter(item=>item.status === '启用').sort((a,b)=>a.order-b.order);
     const statuses = dictionary ? enabled('INITIAL_LEAD_STATUS').filter(item=>item.code !== 'HQ_HIGH_INTENT').map(item=>({value:item.name.replace(/^总部_/,''),label:item.name,code:item.code})) : [];
-    const resultCodes = {NEXT_FOLLOW_UP:'next_visit',TEST_DRIVE_SCHEDULE:'test_drive',TEST_DRIVE_LEAD:'test_drive_lead',INTENT_LEAD:'intent_lead',NO_ANSWER_DISPATCH:NO_ANSWER,DORMANT_UNREACHABLE:DORMANT,DORMANT_NOT_PURCHASED:'dormant_no_purchase',INVALID_CLOSED:'closed_invalid',LOST:'closed_lost'};
-    const results = dictionary ? enabled('RETURN_VISIT_RESULT').filter(item=>!['NEXT_FOLLOW_UP','TEST_DRIVE_SCHEDULE','TEST_DRIVE_LEAD','INTENT_LEAD'].includes(item.code)).map(item=>({value:resultCodes[item.code] || item.code.toLowerCase(),label:item.name,code:item.code})) : actionResultOptions;
+    const results = dictionary ? getReturnVisitResultOptions()
+      .filter(item=>!['NEXT_FOLLOW_UP','TEST_DRIVE_SCHEDULE','TEST_DRIVE_LEAD','INTENT_LEAD'].includes(item.code)) : actionResultOptions;
     const reasons = dictionary ? enabled('ABNORMAL_REASON').filter(item=>typeof getAbnormalReasonApplicableLeadStatuses === 'function' && getAbnormalReasonApplicableLeadStatuses(item).some(status=>status.replace(/^总部_/,'') === leadStatus)).map(item=>({value:item.name,label:item.name,code:item.code})) : [];
     return {available:Boolean(dictionary),statuses,results,reasons};
   }
