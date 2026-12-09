@@ -28,7 +28,7 @@
       window.__switchNurtureMainTab('my_task');
       window.openMaskedSeatWorkbench();
     },
-    'masked-lead-intake': () => { showNurtureTaskPage(); window.__switchNurtureMainTab('masked_intake'); },
+    'masked-lead-intake': () => { showNurtureTaskPage(); window.__switchNurtureAssignmentSource('masked'); },
     'test-drive': () => showTestDriveSchedulingPage(),
     'test-drive-t3': () => {
       showNurtureTaskPage();

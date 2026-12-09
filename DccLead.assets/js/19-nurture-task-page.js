@@ -1350,7 +1350,7 @@ async function submitManualVisit() {
   if (invalid) { visitSubmitError = invalid; renderNurtureTaskPage(); return; }
   const invalidDate = document.querySelector('#ntVisitForm input[type="datetime-local"]:invalid');
   if (invalidDate) { invalidDate.reportValidity(); return; }
-  if (!confirmDormantUnreachable(original.visitResult, task.visitRecords)) return;
+  if (!await confirmDormantUnreachable(original.visitResult, task.visitRecords)) return;
   const session = visitScoreSession;
   if (!session) return;
   visitSubmitBusy = true; visitSubmitError = ''; visitRuleDialog = null;

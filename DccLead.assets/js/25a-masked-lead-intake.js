@@ -116,7 +116,7 @@
     if (record.privacy) {
       events.push([record.time, '自动申请虚拟号', '按原推送 ID ' + record.original + ' 申请']);
       if (record.privacy.status !== 'processing') {
-        events.push([record.time, '取号结果', privacyLabels[record.privacy.status]]);
+        events.push([record.time, '取号结果', privacyLabels[record.privacy.initialStatus || record.privacy.status]]);
       }
       events.sort(([timeA], [timeB]) => timeA.localeCompare(timeB));
     }
@@ -124,8 +124,9 @@
     if (record.owner) events.push([(firstAssignment?.previousAssignedAt || record.assignedAt)?.slice(11) || '09:07:20',
       '主管人工派单', displayOwner(firstAssignment?.fromOwner || record.owner)]);
     for (const transfer of record.demoTransfers || []) {
-      events.push([transfer.assignedAt, '主管转派', displayOwner(transfer.fromOwner) + ' → ' + displayOwner(transfer.owner)]);
+      events.push([transfer.assignedAt, '主管转派', displayOwner(transfer.fromOwner) + ' → ' + displayOwner(transfer.owner) + (transfer.reason ? '；转派原因：' + transfer.reason : '')]);
     }
+    events.push(...(record.demoPrivacyEvents || []));
     return events;
   };
 
@@ -148,14 +149,14 @@
   };
   const taskColumns = [
     ['任务编码', row => row.task], ['线索编码', row => row.original],
-    ['上次跟进坐席账号', row => row.previousAgent], ['上次跟进坐席名称', row => agents[row.previousAgent]],
+    ['上次跟进坐席', row => row.previousAgent ? displayOwner(row.previousAgent) : ''], ['上次跟进坐席名称', row => agents[row.previousAgent]],
     ['客户姓名', row => row.name], ['性别', row => row.gender],
     ['联系电话', contactPhone], ['原始掩码号', phone],
     ['意向车系', row => row.intentSeriesName],
     ['线索类型', row => row.type], ['线索来源', row => row.entry],
     ['SMARTCODE', smartcode], ['渠道编码', row => row.channel],
     ['初始意向级别', row => row.intent], ['留资时间', row => row.captureTime],
-    ['任务接收时间', receivedAt], ['坐席账号', row => row.owner],
+    ['任务接收时间', receivedAt], ['当前坐席', row => displayOwner(row.owner)],
     ['分配规则', row => row.owner && '人工分配'], ['意向专营店', row => row.intentionStore]
   ];
   const intakeColumns = [
@@ -183,7 +184,7 @@
   const scColumns = ['落地平台', '媒体名称', '大项目名称']
     .map((label, index) => [label, row => smartCodeProfile(smartcode(row))[index]]);
   const followupColumns = [
-    ['当前任务状态', assignmentStatus],
+    ['任务状态', assignmentStatus],
     ['是否已首跟', row => Number.isFinite(firstFollowup(row)) ? '是' : row.previousAgent || row.manualFollowup ? '' : '否'],
     ['实际首跟时间', row => dateLabel(firstFollowup(row))],
     ['上次回访时间', row => dateLabel(monitoring.timestamp(row.manualFollowup?.visitedAt))],
@@ -213,12 +214,25 @@
     ['虚拟号', virtualPhone], ['虚拟号有效期至', row => row.privacy?.expiresAt],
     ['虚拟号状态', row => privacyLabels[privacyStatus(row)] || '待取号']
   ];
+  function overdueInfo(row) {
+    if(row.bucket!=='overdue')return {type:'',time:'',duration:''};
+    const state=monitoring.task(row,Date.now(),privacyStatus(row));
+    const alert=state.alerts.find(item=>['callback','first','idle'].includes(item.type));
+    if(alert) {
+      const elapsed=alert.type==='first' ? state.waiting-monitoring.settings().firstOverdue*60000 : Date.now()-alert.at-(alert.type==='idle'?monitoring.settings().idle*60000:0);
+      return {type:monitoring.types[alert.type],time:dateLabel(alert.at)+(alert.type==='first'?'（首跟计时起点）':''),duration:monitoring.duration(Math.max(0,elapsed))};
+    }
+    return {type:row.overdueEvidence?.type || '原分类标记逾期',time:row.overdueEvidence?.at || '',duration:'原记录未提供'};
+  }
+  const classificationColumns = [
+    ['逾期类型',row=>overdueInfo(row).type],['逾期依据时间',row=>overdueInfo(row).time],['逾期时长',row=>overdueInfo(row).duration]
+  ];
   const columns = [
     ...taskColumns.slice(0, 2), ['跟进方式', routingLabel], ...followupColumns.slice(0, 2),
     privacyColumns[2], intakeColumns[2], ...followupColumns.slice(2),
-    ...taskColumns.slice(2), ...scColumns, ...intakeColumns.filter((_, index) => index !== 2), ...privacyColumns.slice(0, 2)
+    ...taskColumns.slice(2), ...scColumns, ...intakeColumns.filter((_, index) => index !== 2), ...privacyColumns.slice(0, 2), ...classificationColumns
   ];
-  const byColumn = Object.fromEntries(columns);
+  const byColumn = {...Object.fromEntries(columns), '坐席账号':row=>row.owner};
   const displayField = (row, label, value) => value ||
     (label === '坐席账号' && row.task && row.routing?.state !== 'ai' ? '未分配' : '—');
   const quickFilters = [
@@ -229,7 +243,7 @@
     ['分配规则'], ['是否有上次坐席跟进', row => row.previousAgent ? '是' : '否'],
     ['留资时间', byColumn['留资时间'], 'date'],
     ['意向专营店'], ['油电类型'], ['任务接收时间', receivedAt, 'date'],
-    ['当前任务状态'], ['是否已首跟'], ['电话接听状态'], ['下次回访时间', byColumn['下次回访时间'], 'date'],
+    ['任务状态'], ['是否已首跟'], ['电话接听状态'], ['下次回访时间', byColumn['下次回访时间'], 'date'],
     ...scColumns.map(([label]) => [label]),
     ['入池关联标识', byColumn['入池关联标识'], 'text']
   ];
@@ -251,7 +265,7 @@
     };
     const log = events.map(event => [
       localTime.format(new Date(event.at)), titles[event.kind],
-      event.kind === 'dcc_task_transferred' ? displayOwner(event.fromOwner) + ' → ' + displayOwner(event.owner)
+      event.kind === 'dcc_task_transferred' ? displayOwner(event.fromOwner) + ' → ' + displayOwner(event.owner) + (event.reason ? '；转派原因：' + event.reason : '')
         : event.receiverTaskId || event.reason?.replaceAll('隐私号', '虚拟号') || (event.kind === 'privacy_requested'
         ? `第 ${event.attempt} 次请求 · 原推送 ID ${event.originalPushId}`
         : event.kind === 'duplicate_intake' ? '沿用原接单记录' : taskId)
@@ -306,7 +320,10 @@
     demoRows: account => headquarters.filter(row => row.owner === account)
   };
 
-  window.renderMaskedLeadIntake = root => {
+  window.renderMaskedLeadIntake = (root, options = {}) => {
+    const monitorMode = options.mode === 'monitor';
+    const assignmentMode = options.mode === 'assignment';
+    root.dataset.assignmentMode = options.mode || 'standalone';
     const params = new URLSearchParams(location.search);
     const poolTask = params.get('poolTask');
     const localWorkspace = params.get('dccMode') === 'local' && !poolTask;
@@ -328,7 +345,7 @@
     let lastStatisticsRead = localWorkspace ? null : Date.now();
     let statisticsStatus = '';
     const today = () => localWorkspace ? localTime.format(new Date()).slice(0, 10) : demoDate;
-    let scope = 'new';
+    let scope = monitorMode ? 'stats' : 'new';
     const criteria = { tasks: new FormData(), errors: new FormData() };
     const taskState = () => criteria.tasks.get('taskState') || 'unassigned';
     let page = 1;
@@ -336,9 +353,12 @@
     let targets = [];
     let sort = '任务接收时间';
     let direction = 'desc';
-    const columnPreferences = new Map();
+    const columnKey='dcc.masked.assignment.columns.v2';
+    const assignmentColumnOrder=['任务编码','客户姓名','任务状态','当前坐席','上次跟进坐席','意向车系','虚拟号状态','虚拟号有效期至','是否已首跟','下次回访时间','任务接收时间','逾期类型','逾期依据时间','逾期时长'];
+    const defaultColumns=new Set(assignmentColumnOrder.filter(label=>!label.startsWith('逾期')));
+    const columnPreferences = new Map(window.assignmentListUtils.read(columnKey,[]));
     const visibleColumn = label => columnPreferences.get(label) ?? (
-      label !== '电话接听状态' && (scope !== 'new' || taskState() !== 'unassigned' || !['实际首跟时间', '上次回访时间', '下次回访时间'].includes(label))
+      assignmentMode ? (label.startsWith('逾期') ? scope==='overdue' : defaultColumns.has(label)) : label !== '电话接听状态'
     );
     const selected = new Set();
     const counts = {};
@@ -360,18 +380,17 @@
     const ownerOptions = Object.entries(agents).map(([account, name]) => `<option value="${account}">${name}（${account}）</option>`).join('');
     root.innerHTML = `
       <main class="masked-intake" aria-label="抖音掩码留资">
-        <nav class="strategy-config-tabs show" aria-label="任务分配分类">
-          ${Object.entries(scopes).filter(([key]) => !poolTask || key !== 'stats').map(([key,label]) => `<button class="strategy-config-tab" type="button" data-scope="${key}">${label}</button>`).join('')}
-          <a class="strategy-config-tab" href="../产品方案/抖音掩码系统改造执行方案/90天临时方案.html#demo/same-store/dcc" target="_blank" rel="noopener">同门店中止交接演示 ↗</a>
+        <nav class="strategy-config-tabs show" aria-label="掩码留资监控功能" ${assignmentMode ? 'hidden' : ''}>
+          ${Object.entries(scopes).filter(([key]) => poolTask ? key !== 'stats' : !Object.hasOwn(assignmentScopes, key)).map(([key,label]) => `<button class="strategy-config-tab" type="button" data-scope="${key}">${label}</button>`).join('')}
         </nav>
         <form class="filter-row masked-intake-filters"><div class="lead-search-panel">
           <div class="lead-search-title">筛选查询</div>
-          <div class="lead-search-grid compact${poolTask ? '' : ' has-task-state'}">
+          <div class="lead-search-grid compact${poolTask || assignmentMode ? '' : ' has-task-state'}">
           <div class="search-field"><label for="masked-task">任务编码</label><input id="masked-task" class="lead-input" name="task" placeholder="请输入任务编码" autocomplete="off"></div>
           <div class="search-field"><label for="masked-original">线索编码</label><input id="masked-original" class="lead-input" name="original" placeholder="请输入线索编码" autocomplete="off"></div>
           ${quickFilters.map(renderFilter).join('')}
-          ${poolTask ? '' : `<label class="search-field"><span class="masked-filter-label">任务状态</span>
-            <select class="lead-select" name="taskState" aria-label="任务状态"><option value="unassigned">待分配</option><option value="todo">待跟进</option><option value="all">全部</option></select></label>`}
+          ${poolTask || assignmentMode ? '' : `<label class="search-field"><span class="masked-filter-label">处理范围</span>
+            <select class="lead-select" name="taskState" aria-label="处理范围"><option value="unassigned">待分配</option><option value="todo">待跟进</option><option value="all">全部待处理</option></select></label>`}
             <div class="lead-search-actions">
               <button class="btn-add" type="submit">查询</button><button class="btn-secondary" type="reset">重置</button>
             </div>
@@ -413,10 +432,10 @@
         <div class="lead-toolbar" id="masked-actions">
           <div class="lead-toolbar-left"><div class="section-title" id="masked-list-title">抖音掩码留资列表</div>
           <span class="sd-modal-count" id="masked-list-scope" hidden>范围：全部分类</span>
-          <span role="status" id="masked-feedback"></span></div>
+          <span id="masked-list-selection" class="sd-assignment-selection"></span></div>
           <div class="lead-toolbar-right">
-          <button class="btn-add" type="button" data-all>全部分配</button>
-          <button class="btn-secondary" type="button" data-selected>执行分配</button>
+          <button class="btn-add" type="button" data-all>分配筛选结果</button>
+          <button class="btn-secondary" type="button" data-selected>分配选中任务</button><button class="btn-secondary" type="button" data-export>导出</button>
           <select class="lead-select" id="masked-sort" aria-label="排序字段">
             ${['任务接收时间','任务编码','线索编码'].map(label => `<option value="${label}">${label}</option>`).join('')}</select>
           <select class="lead-select" id="masked-direction" aria-label="排序方向">
@@ -424,7 +443,7 @@
           <div class="field-picker">
             <button class="btn-secondary" type="button" data-fields aria-expanded="false" aria-controls="masked-fields">字段显示</button>
             <div class="field-picker-panel" id="masked-fields">
-              <div class="field-picker-grid">${columns.map(([label]) => `<label class="field-check">
+              <button class="btn-secondary" type="button" data-reset-columns>恢复默认</button><div class="field-picker-grid">${columns.map(([label]) => `<label class="field-check">
                 <input type="checkbox" checked data-column="${label}" aria-label="显示${label}">${label}</label>`).join('')}</div>
             </div>
           </div>
@@ -435,6 +454,8 @@
             </select>
           </label>
         </div></div>
+          ${poolTask ? '' : `<div class="sd-assignment-category-row" id="masked-list-categories"><span class="sd-assignment-category-label">任务分类</span><div class="sd-assignment-segments" role="group" aria-label="任务分类">${Object.entries(assignmentScopes).map(([key,label]) => `<button type="button" class="sd-assignment-segment" data-scope="${key}">${label}</button>`).join('')}</div></div>`}
+          <p class="assignment-feedback" role="status" id="masked-feedback"></p><p class="assignment-scope-note" data-assignment-note>新任务：首次分配；旧任务：已分配且需再次分配；逾期：沿用现行运营规则。分配筛选结果覆盖全部分页；全选仅选择当前页可分配任务。</p>
           <div class="lead-table-wrap" tabindex="0" role="region" aria-label="抖音掩码留资记录">
             <table class="lead-table masked-intake-table"><thead></thead><tbody></tbody></table>
           </div>
@@ -505,7 +526,7 @@
         <div class="detail-page-header">
           <div><h1 class="detail-page-title" id="masked-detail-title" tabindex="-1">接单详情</h1>
             <div class="detail-page-subtitle" id="masked-detail-subtitle"></div></div>
-          <div class="detail-page-actions"><a class="btn-secondary" data-handoff-link>查看接口交接</a><a class="btn-secondary" data-seat-task-link hidden>打开坐席任务</a>
+          <div class="detail-page-actions">
             <button type="button" class="btn-secondary" data-return-list>返回列表</button></div>
         </div>
         <div class="lead-summary-grid"></div>
@@ -531,13 +552,14 @@
               <div><dt>任务编码</dt><dd data-transfer-task></dd></div>
               <div><dt>当前坐席</dt><dd data-transfer-current></dd></div>
             </dl>
-            <p class="masked-transfer-note" data-transfer-note hidden>转派后，原坐席退出该任务，新坐席按本次派单重新计算首跟时间。</p>
+            <p class="masked-transfer-note" data-transfer-note hidden>转派后由新坐席接续处理，保留历史跟进、回访约定和逾期记录；计时沿用现有运营规则。</p>
             <div class="masked-seat-context"><span id="masked-assign-scope"></span><span id="masked-target-count"></span></div>
             <div class="sd-modal-filter"><label>坐席账号<input class="sd-form-input" name="account" placeholder="搜索坐席账号或姓名"></label>
               <button class="sd-btn sd-btn-primary" type="button" data-agent-search>查询</button><button class="sd-btn" type="button" data-agent-reset>重置</button></div>
             <div class="sd-modal-table-wrap"><table class="sd-data-table">
               <thead><tr><th>序号</th><th>坐席账号</th><th>今日已分配量</th><th>待跟进量</th><th>分配数量</th></tr></thead>
               <tbody></tbody></table></div>
+            <label class="assignment-transfer-reason" data-transfer-reason-field hidden>转派原因（必填）<textarea class="sd-form-input" name="transferReason" maxlength="200" placeholder="请输入本次转派原因" disabled></textarea></label>
             <p role="status" id="masked-assign-feedback"></p>
           </div>
           <div class="sd-modal-footer">
@@ -561,10 +583,12 @@
     let detailTrigger;
     const assign = get('.masked-intake-assign');
     const accountInput = assign.querySelector('[name=account]');
+    const transferReason = assign.querySelector('[name=transferReason]');
     const transfer = assign;
     const transferForm = transfer.querySelector('form');
     const transferFeedback = get('#masked-assign-feedback');
     let transferTarget;
+    let transferSnapshots = [];
     const isSupervisor = () => role.value === 'supervisor';
     const canSee = row => isSupervisor() || role.value === row.owner;
     const eligible = row => !poolTask && isSupervisor() && isManualTask(row) && row.status !== 'pending' && !row.owner;
@@ -573,17 +597,16 @@
       if (!pendingFollowup(row) || (row.local && !row.assignedAtRaw)) return '暂无可转派的派单';
       settlePhoneWait(row);
       if (row.followupPhoneWait?.status === 'waiting_provider') return '等待明文回传';
-      if (row.followupPhoneWait?.needsSupervisor && row.followupPhoneWait.status === 'expired') return '';
       if (row.testDriveRequest) return '试驾申请处理中';
       const verification = row.followupVerification?.status;
       if (verification === 'waiting_provider') return '等待明文回传';
       if (verification === 'pending') return '手机号核验中';
       if (verification === 'timed_out') return '核验结果待确认';
       if (verification === 'passed') return '号码核验已通过';
-      if (row.local ? row.firstFollowupAt : row.manualFollowup) return '已有首跟记录';
       return '';
     };
     const canTransfer = row => !poolTask && isSupervisor() && !transferBlockReason(row);
+    const canSelect = row => eligible(row) || canTransfer(row);
     const matches = row => {
       if (!canSee(row)) return false;
       if (scope === 'errors' && row.task) return false;
@@ -598,15 +621,21 @@
           (!status || row.status === status) && (!start || date >= start) && (!end || date <= end);
       }
       if (poolTask ? !row.task : !isManualTask(row)) return false;
+      if(!poolTask && row.assignmentQueueResolved)return false;
       const fields = criteria.tasks;
       if (fields.get('category') !== 'all' && (row.bucket || 'new') !== scope) return false;
       if (!poolTask) {
-        const state = taskState();
-        if (row.owner ? state === 'unassigned' || !pendingFollowup(row) : state === 'todo') return false;
+        if(assignmentMode){
+          if(row.owner && !pendingFollowup(row))return false;
+          if(fields.get('category')!=='all' && scope==='new' && row.owner)return false;
+        }else{
+          const state = taskState();
+          if (row.owner ? state === 'unassigned' || !pendingFollowup(row) : state === 'todo') return false;
+        }
         const owner = fields.get('owner');
         const privacy = fields.get('privacy');
         if ((owner && owner !== row.owner) || (privacy && privacy !== (privacyStatus(row) || 'waiting'))) return false;
-        if (state !== 'unassigned' && isSupervisor() && fields.get('transferability') === 'eligible' && !canTransfer(row)) return false;
+        if ((assignmentMode || taskState() !== 'unassigned') && isSupervisor() && fields.get('transferability') === 'eligible' && !canTransfer(row)) return false;
       }
       for (const [key, value] of [['task', row.task], ['original', row.original]]) {
         if (!(value || '').toLowerCase().includes((fields.get(key) || '').trim().toLowerCase())) return false;
@@ -630,7 +659,10 @@
     });
     const tableColumns = () => scope === 'errors'
       ? ['线索编码','线索来源','油电类型','渠道编码','任务接收时间','接单结果'].map(label => [label, byColumn[label]]).concat([['失败原因', row => row.reason]])
-      : columns;
+      : assignmentMode ? [...columns].sort(([left],[right])=>{
+        const priority=label=>assignmentColumnOrder.includes(label)?assignmentColumnOrder.indexOf(label):assignmentColumnOrder.length;
+        return priority(left)-priority(right);
+      }) : columns;
 
     function seatStats(account) {
       const owned = records.filter(row => isManualTask(row) && row.owner === account);
@@ -746,8 +778,11 @@
       records.forEach(row => settlePhoneWait(row));
       const statistics = scope === 'stats';
       const assignmentList = !poolTask && Object.hasOwn(assignmentScopes, scope);
+      const categories = get('#masked-list-categories');
+      if (categories) categories.hidden = !assignmentList;
+      get('#masked-list-selection').textContent = assignmentList ? `已选择 ${selected.size} 条` : '';
       forms.tasks.hidden = scope === 'errors' || statistics;
-      const showTransferStatus = assignmentList && isSupervisor() && taskState() !== 'unassigned';
+      const showTransferStatus = assignmentList && isSupervisor() && (assignmentMode || taskState() !== 'unassigned');
       if (transferFilter) {
         transferFilter.hidden = !showTransferStatus;
         forms.tasks.elements.transferability.disabled = !isSupervisor();
@@ -766,63 +801,68 @@
       const rows = currentRows();
       for (const field of root.querySelectorAll('[data-column]')) field.checked = visibleColumn(field.dataset.column);
       const headings = tableColumns().filter(([label]) => scope === 'errors' || visibleColumn(label));
-      if (assignmentList && taskState() !== 'unassigned') {
-        const taskColumns = ['任务编码', '线索编码', '客户姓名', '当前任务状态', '坐席账号', '虚拟号状态', '虚拟号有效期至', '下次回访时间'];
-        headings.sort(([left], [right]) => {
-          const priority = label => taskColumns.indexOf(label) < 0 ? taskColumns.length : taskColumns.indexOf(label);
-          return priority(left) - priority(right);
-        });
-      }
-      const selectable = assignmentList && isSupervisor() && taskState() !== 'todo';
+      if(assignmentMode)get('.masked-intake-table').style.setProperty('min-width',Math.max(1100,(headings.length+3)*120)+'px','important');
       const canAssign = rows.filter(eligible);
+      const selectable = assignmentList && isSupervisor() && (assignmentMode || taskState() !== 'todo');
+      for(const id of [...selected])if(!rows.some(row=>row.id===id && canSelect(row)))selected.delete(id);
+      get('#masked-list-selection').textContent=`已选择 ${selected.size} 条`; 
       const totalPages = Math.max(1, Math.ceil(rows.length / size));
       page = Math.min(page, totalPages);
       const offset = (page - 1) * size;
       for (const tab of root.querySelectorAll('[data-scope]')) {
-        tab.hidden = !isSupervisor() && tab.dataset.scope === 'errors';
+        tab.hidden = tab.hasAttribute('data-assignment-return') ? (monitorMode ? false : assignmentList) : (!isSupervisor() && tab.dataset.scope === 'errors');
         const active = tab.dataset.scope === scope;
         tab.classList.toggle('active', active);
         tab.setAttribute('aria-pressed', String(active));
       }
-      get('[data-all]').hidden = !selectable;
+      get('[data-all]').hidden = !selectable || !canAssign.length;
       get('[data-selected]').hidden = !selectable;
       get('[data-all]').disabled = !canAssign.length;
       get('[data-selected]').disabled = !selected.size;
-      get('[data-selected]').textContent = selected.size ? `执行分配 (${selected.size})` : '执行分配';
+      const transferSelection=rows.some(row=>selected.has(row.id) && row.owner) || (!selected.size && ['old','overdue'].includes(scope));
+      get('[data-selected]').textContent=(transferSelection?'转派选中任务':'分配选中任务')+(selected.size?` (${selected.size})`:'');
       get('[data-fields]').closest('.field-picker').hidden = scope === 'errors';
       get('#masked-sort option[value="任务编码"]')?.toggleAttribute('disabled', scope === 'errors');
       get('#masked-list-title').textContent = poolTask ? '总部 DCC 接单联调记录' : scope === 'errors' ? '接单异常列表' : '人工任务分配列表';
       get('#masked-list-scope').hidden = !assignmentList || criteria.tasks.get('category') !== 'all';
-      const selection = selectable ? `<th><input type="checkbox" aria-label="全选可分配任务" data-select-all ${canAssign.length ? '' : 'disabled'} ${canAssign.length && canAssign.every(row => selected.has(row.id)) ? 'checked' : ''}></th>` : '';
+      const pageAssignable=rows.slice(offset,offset+size).filter(canSelect);
+      const selection = selectable ? `<th><input type="checkbox" aria-label="全选当前页可操作任务" data-select-all ${pageAssignable.length ? '' : 'disabled'} ${pageAssignable.length && pageAssignable.every(row=>selected.has(row.id)) ? 'checked' : ''}></th>` : '';
       get('.masked-intake-table thead').innerHTML = `<tr>${selection}<th>序号</th>${headings.map(([label]) => {
         const active = sort === label;
         return `<th scope="col"${active ? ` aria-sort="${direction === 'asc' ? 'ascending' : 'descending'}"` : ''}>
           ${label}${active ? ` <span class="masked-sort-mark" aria-hidden="true">${direction === 'asc' ? '↑' : '↓'}</span>` : ''}</th>`;
-      }).join('')}<th scope="col">${showTransferStatus ? '转派状态 / 操作' : '操作'}</th></tr>`;
+      }).join('')}<th scope="col">${assignmentList || showTransferStatus ? '转派状态 / 操作' : '操作'}</th></tr>`;
+      const categoryCount=records.filter(row=>canSee(row) && isManualTask(row) && !row.followupComplete && !row.assignmentQueueResolved && (criteria.tasks.get('category')==='all' || (row.bucket || 'new')===scope)).length;
+      const emptyMessage=scope==='errors' ? '暂无符合筛选条件的接单异常' : categoryCount ? `当前分类有 ${categoryCount} 条待处理任务，未匹配当前筛选条件` : '当前分类暂无待处理任务';
       get('.masked-intake-table tbody').innerHTML = rows.length ? rows.slice(offset, offset + size).map((row, index) => {
-        const checkbox = selectable ? `<td><input type="checkbox" aria-label="选择 ${row.task}" data-select-row="${row.id}" ${eligible(row) ? '' : 'disabled'} ${selected.has(row.id) ? 'checked' : ''}></td>` : '';
+        const checkbox = selectable ? `<td><input type="checkbox" aria-label="选择 ${row.task}" data-select-row="${row.id}" ${canSelect(row) ? '' : 'disabled'} ${selected.has(row.id) ? 'checked' : ''}></td>` : '';
         const values = headings.map(([label, read]) => {
           const value = read(row);
           if (label === '跟进方式' && value) return `<td>${tag([value, row.routing?.state === 'ai' ? 'info' : row.routing?.state === 'conflict' || row.routing?.state === 'review' ? 'warning' : 'success'])}</td>`;
           if (label === '接单结果') return `<td>${tag(statuses[row.status])}</td>`;
-          if (label === '当前任务状态') return `<td>${tag([value, value === '已冻结' ? 'warning' : 'info'])}</td>`;
+          if (label === '任务状态') return `<td>${tag([value, value === '已冻结' ? 'warning' : 'info'])}</td>`;
           if (assignmentList && label === '虚拟号状态') return `<td>${tag([value, privacyTones[privacyStatus(row)] || 'info'])}</td>`;
           if (assignmentList && label === '坐席账号') return `<td>${escape(displayOwner(row.owner))}</td>`;
           if (assignmentList && row.owner && label === '下次回访时间' && monitoring.timestamp(row.manualFollowup?.nextVisitAt) <= Date.now()) {
             return `<td>${tag(['回访逾期', 'danger'])} ${escape(value)}</td>`;
           }
           const text = displayField(row, label, value);
+          if(label==='逾期依据时间')return `<td class="masked-category-evidence" title="${escape(text)}"><span>${escape(text)}</span></td>`;
           const mono = ['任务编码', '线索编码', '联系电话', '原始掩码号', 'SMARTCODE'].includes(label) ? ' class="is-mono"' : '';
           return `<td${mono}>${escape(text)}</td>`;
         }).join('');
         const showRowTransfer = showTransferStatus && Boolean(row.owner);
         const reason = showRowTransfer ? transferBlockReason(row) : '';
         const transferStatus = showRowTransfer
-          ? `<div class="masked-transfer-status"><strong>${reason ? '不可转派' : '可转派'}</strong><span>${escape(reason || (row.followupPhoneWait?.needsSupervisor ? '原坐席无法承接，请重新分配' : '尚未首跟'))}</span></div>`
+          ? `<div class="assignment-transfer-state"><strong>${reason ? '不可转派' : '可转派'}</strong>${reason ? `<span>${escape(reason)}</span>` : ''}</div>`
           : '';
         return `<tr class="${selected.has(row.id) ? 'is-selected' : ''}">${checkbox}<td>${offset + index + 1}</td>${values}
           <td>${transferStatus}<div class="action-btns">${action('详情', 'view', 'masked-detail', row.id)}${eligible(row) ? action('分配', 'edit', 'masked-assign', row.id) : ''}${showRowTransfer && !reason ? action('转派', 'edit', 'masked-transfer', row.id) : ''}</div></td></tr>`;
-      }).join('') : `<tr><td colspan="${headings.length + (selectable ? 3 : 2)}" class="sd-table-empty">${showTransferStatus && criteria.tasks.get('transferability') === 'eligible' ? '暂无符合筛选条件的可转派任务' : '暂无数据'}</td></tr>`;
+      }).join('') : `<tr><td colspan="${headings.length + (selectable ? 3 : 2)}" class="sd-table-empty">${emptyMessage} <button type="button" class="action-btn edit" data-clear-filters>清空筛选</button></td></tr>`;
+      const selectAll=get('[data-select-all]');if(selectAll){selectAll.indeterminate=pageAssignable.some(row=>selected.has(row.id)) && !pageAssignable.every(row=>selected.has(row.id));selectAll.setAttribute('aria-checked',selectAll.indeterminate?'mixed':String(selectAll.checked));}
+      get('[data-export]').hidden=!assignmentList;
+      get('[data-assignment-note]').hidden=!assignmentList;
+      if(assignmentMode)get('[data-assignment-note]').textContent = scope==='new' ? '新任务：首次分配。分配筛选结果覆盖全部分页；全选仅选择当前页可分配任务。' : scope==='old' ? '旧任务：已分配且需再次转派。可勾选后批量转派；全选仅选择当前页可转派任务，也可逐条转派。' : '逾期任务：沿用现行运营规则。可勾选后批量转派，全选仅选择当前页可转派任务；核验中、等待明文回传、试驾申请处理中不可转派。';
       get('#masked-count').textContent = `共 ${rows.length} 条记录，当前第 ${page} / ${totalPages} 页`;
       get('#masked-page').innerHTML = Array.from({length: totalPages}, (_, index) => `<option value="${index + 1}">第 ${index + 1} 页</option>`).join('');
       get('#masked-page').value = String(page);
@@ -844,28 +884,31 @@
             <div class="lead-detail-value">${escape(displayField(row, label, value))}</div></div>`).join('')}
         </div>${actions}</section>`;
       const privacy = row.privacy;
-      const privacyActions = row.task && privacy && (privacy.reason || privacyStatus(row) === 'expired' || (localWorkspace && isSupervisor() && (privacy.canRetry || privacy.canReconcile))) ? `<div class="masked-privacy-actions">
-        ${localWorkspace && isSupervisor() && privacy?.canReconcile ? action('核对取号结果', 'edit', 'privacy-reconcile', row.id) : ''}
-        ${localWorkspace && isSupervisor() && privacy?.canRetry ? action('安全重试取号', 'edit', 'privacy-retry', row.id) : ''}
-        <span id="masked-privacy-feedback" role="status">${escape(privacyStatus(row) === 'expired'
+      const privacyState=privacyStatus(row);
+      const canRetryPrivacy=isSupervisor() && row.task && !row.followupComplete && (localWorkspace ? privacy?.canRetry : ['failed','not_received'].includes(privacyState));
+      const canReconcilePrivacy=isSupervisor() && row.task && !row.followupComplete && (localWorkspace ? privacy?.canReconcile : privacyState==='timeout');
+      const privacyActions = row.task && privacy ? `<div class="masked-privacy-actions">
+        ${canReconcilePrivacy ? action('核对取号结果', 'edit', 'privacy-reconcile', row.id) : ''}
+        ${canRetryPrivacy ? action('重新取号', 'edit', 'privacy-retry', row.id) : ''}
+        <span id="masked-privacy-feedback" role="status">${escape(privacyState==='expired'
           ? '系统尚未取得可用虚拟号。' : privacy?.reason?.replaceAll('隐私号', '虚拟号') || '')}</span>
       </div>` : '';
-      get('#masked-detail-subtitle').textContent = '培育任务 / 抖音掩码留资 / ' + (row.task || row.original);
-      get('[data-handoff-link]').href = handoffUrl(row);
-      const seatLink = get('[data-seat-task-link]');
-      seatLink.hidden = !row.task || !row.owner;
-      if (!seatLink.hidden) seatLink.href = seatTaskUrl(row);
+      get('#masked-detail-title').textContent = row.task ? '任务详情' : '接单详情';
+      get('#masked-detail-subtitle').textContent = '抖音掩码留资 · ' + (row.task ? '任务编码：' + row.task : '线索编码：' + row.original);
       detail.querySelector('.lead-summary-grid').innerHTML = fields.map(([label,value]) => `
         <div class="lead-summary-item"><div class="lead-summary-label">${label}</div>
         <div class="lead-summary-value">${value}</div></div>`).join('');
       detail.querySelector('.lead-detail-content').innerHTML = `
         <div class="detail-tabs" aria-label="接单详情分类">
-          <button class="detail-tab active" type="button" data-detail-panel="info" aria-controls="masked-detail-info" aria-pressed="true">线索与任务信息</button>
-          <button class="detail-tab" type="button" data-detail-panel="logs" aria-controls="masked-detail-logs" aria-pressed="false">接单日志</button>
+          <button class="detail-tab active" type="button" data-detail-panel="info" aria-controls="masked-detail-info" aria-pressed="true">任务信息</button>
+          <button class="detail-tab" type="button" data-detail-panel="logs" aria-controls="masked-detail-logs" aria-pressed="false">任务日志（${eventsFor(row).length}）</button>
         </div>
         <div class="detail-tab-panel active" id="masked-detail-info">
+          ${row.task ? `<section class="ux-task-status" aria-label="虚拟号状态与处理"><h3>虚拟号状态</h3>${tag([privacyColumns.find(([label]) => label === '虚拟号状态')?.[1](row) || privacyState, privacyTones[privacyState] || 'info'])}${privacyActions}</section>` : ''}
+          ${row.task ? buildSection('虚拟号信息', privacyColumns.map(([label,read]) => [label, read(row)])) : ''}
           ${buildSection('接单信息', [[row.task ? '接单说明' : '失败原因', row.reason || '已返回总部任务编号。'],
             ...intakeColumns.map(([label,read]) => [label, read(row)])])}
+          ${row.task && row.status !== 'pending' ? buildSection('任务分类信息', [['任务分类',assignmentScopes[row.bucket || 'new']], ...classificationColumns.map(([label,read])=>[label,read(row)])]) : ''}
           ${row.task && row.status !== 'pending' ? buildSection('接单后分配', [
             ['跟进方式', routingLabel(row)],
             ['匹配策略', row.routing?.rules.map(rule => `${rule.dimension} · ${rule.name}（${rule.id}）`).join('；')],
@@ -874,7 +917,6 @@
             ['策略版本', row.routing?.version ?? (row.routing ? '原型演示' : '')],
             ['分配判断时间', row.routing?.decidedAt && localTime.format(new Date(row.routing.decidedAt))]
           ]) : ''}
-          ${row.task ? buildSection('虚拟号信息', privacyColumns.map(([label,read]) => [label, read(row)]), privacyActions) : ''}
           ${row.noPhoneReturn ? buildSection('任务结案', [['结果', row.noPhoneReturn.kind === 'store_handoff' ?
             (row.noPhoneReturn.dispatchStatus === 'accepted' ? '门店已接单' : '已交接DNDC临时池，门店接单待处理') : '未取得手机号，已退回临时池'],
             ['承接门店 ID', row.noPhoneReturn.storeId], ['转派单号', row.noPhoneReturn.handoffId],
@@ -902,7 +944,7 @@
       list.hidden = true;
       clearTimeout(statisticsTimer);
       detail.hidden = false;
-      setPageName('NEV培育 / 培育任务 / 抖音掩码留资 / 接单详情');
+      setPageName(row.task ? 'NEV培育 / 培育任务 / 任务分配 / 任务详情' : 'NEV培育 / 培育任务 / 掩码留资监控 / 接单详情');
       if (!refresh) {
         scrollArea.scrollTop = 0;
         get('#masked-detail-title').focus({preventScroll: true});
@@ -921,13 +963,55 @@
       }
     }
 
-    const availableAgentIds = () => Object.keys(agents).filter(id => !transferTarget || id !== transferTarget.owner);
+    const availableAgentIds = () => Object.keys(agents).filter(id => !transferTarget || transferSnapshots.some(row=>row.owner!==id));
+
+    function transferAssignments() {
+      const slots=[];
+      for(const [owner,count] of Object.entries(counts)){
+        if(!Number.isInteger(count) || count<0 || count>targets.length)return null;
+        for(let i=0;i<count;i++)slots.push(owner);
+      }
+      if(slots.length!==targets.length)return null;
+      const matched=slots.map(()=>-1);
+      const match=(index,seen)=>{
+        for(let slot=0;slot<slots.length;slot++){
+          if(seen.has(slot) || slots[slot]===transferSnapshots[index].owner)continue;
+          seen.add(slot);
+          if(matched[slot]===-1 || match(matched[slot],seen)){matched[slot]=index;return true;}
+        }
+        return false;
+      };
+      for(let index=0;index<targets.length;index++)if(!match(index,new Set()))return null;
+      return matched.map((index,slot)=>({...transferSnapshots[index],newOwner:slots[slot]}));
+    }
 
     function updateCounts() {
       const count = Object.values(counts).reduce((sum, value) => sum + value, 0);
+      const valid=Object.values(counts).every(value=>Number.isInteger(value) && value>=0 && value<=targets.length);
+      const assignment=transferTarget && valid && count===targets.length ? transferAssignments() : null;
       get('#masked-assigned-count').textContent = `已${transferTarget ? '选择' : '分配'}：${count} / ${targets.length} 条`;
-      get('#masked-assign-feedback').textContent = count > targets.length ? (transferTarget ? '转派数量须合计为 1 条。' : '分配数量超过待分配任务数。') : '';
-      assign.querySelector('[type=submit]').disabled = saving || count !== targets.length;
+      get('#masked-assign-feedback').textContent = !valid ? '请填写有效的非负整数。' : count>targets.length ? '分配数量超过待处理任务数。' : transferTarget && count===targets.length && !assignment ? '当前数量无法避开各任务的原坐席，请调整数量或使用平均分配。' : '';
+      assign.querySelector('[type=submit]').disabled = saving || !valid || count!==targets.length || Boolean(transferTarget && (!assignment || !transferReason.value.trim()));
+    }
+
+    function openTransfer(rows, source) {
+      const chosen=rows.filter(canTransfer);
+      if(!chosen.length)return;
+      transferTarget=chosen[0];targets=chosen;
+      transferSnapshots=chosen.map(row=>({id:row.id,task:row.task,owner:row.owner,assignedAt:row.assignedAtRaw || row.assignedAt || ''}));
+      transferReason.value='';transferReason.disabled=false;transferReason.required=true;
+      assign.querySelector('[data-transfer-reason-field]').hidden=false;
+      for(const id of Object.keys(agents))counts[id]=0;
+      accountInput.value='';
+      get('#masked-assign-title').textContent='坐席排班 · 转派任务';
+      assign.querySelector('[type=submit]').textContent='确认转派';
+      assign.querySelector('[data-transfer-summary]').hidden=false;
+      assign.querySelector('[data-transfer-note]').hidden=false;
+      assign.querySelector('[data-transfer-task]').textContent=chosen.length===1?chosen[0].task:`已选择 ${chosen.length} 条任务`;
+      assign.querySelector('[data-transfer-current]').textContent=[...new Set(chosen.map(row=>displayOwner(row.owner)))].join('、');
+      get('#masked-assign-scope').textContent=`范围：${source}；每条任务不得转回原坐席`;
+      get('#masked-target-count').textContent=`待转派：${chosen.length} 条`;
+      renderAgents();assign.showModal();accountInput.focus();
     }
 
     function renderAgents(query = '') {
@@ -943,7 +1027,8 @@
     }
 
     function openAssign(rows, source) {
-      transferTarget = null;
+      transferTarget = null;transferSnapshots=[];
+      transferReason.value='';transferReason.disabled=true;transferReason.required=false;assign.querySelector('[data-transfer-reason-field]').hidden=true;
       assign.querySelector('[data-transfer-summary]').hidden = true;
       assign.querySelector('[data-transfer-note]').hidden = true;
       get('#masked-assign-title').textContent = '坐席排班';
@@ -953,7 +1038,7 @@
       for (const id of Object.keys(agents)) counts[id] = 0;
       accountInput.value = '';
       const category = criteria.tasks.get('category') === 'all' ? '全部分类' : assignmentScopes[scope];
-      get('#masked-assign-scope').textContent = `范围：${category} · ${source}`;
+      get('#masked-assign-scope').textContent = `范围：${category} · ${source}；查询 ${rows.length} 条，可分配 ${targets.length} 条，排除 ${rows.length-targets.length} 条`;
       get('#masked-target-count').textContent = `待分配：${targets.length} 条`;
       renderAgents();
       assign.showModal();
@@ -973,11 +1058,16 @@
         if (poolTask) refreshDccIntake();
         else if (localWorkspace) refreshDccWorklist();
       });
-      form.addEventListener('reset', () => { criteria[kind] = new FormData(); restart(); });
+      form.addEventListener('reset', event => {
+        event.preventDefault();
+        for(const field of form.querySelectorAll('input,select,textarea'))field.value=field.tagName==='SELECT' ? field.options[0]?.value || '' : '';
+        if(kind==='tasks' && !poolTask && !assignmentMode)form.elements.taskState.value=scope==='new'?'unassigned':'all';
+        criteria[kind]=new FormData(form);restart();
+      });
     }
     role.addEventListener('change', () => {
       monitorSeat.value = '';
-      if (scope === 'errors' && !isSupervisor()) scope = 'new';
+      if (scope === 'errors' && !isSupervisor()) scope = monitorMode ? 'stats' : 'new';
       forms.tasks.reset();
       if (localWorkspace) refreshDccWorklist(true);
     });
@@ -1017,16 +1107,17 @@
       const input = event.target;
       if (input.hasAttribute('data-select-all')) {
         selected.clear();
-        if (input.checked) currentRows().filter(eligible).forEach(row => selected.add(row.id));
+        if (input.checked) currentRows().slice((page-1)*size,page*size).filter(canSelect).forEach(row => selected.add(row.id));
         render();
       }
       if (input.dataset.selectRow) {
-        if (input.checked) selected.add(input.dataset.selectRow);
+        if (input.checked && currentRows().some(row=>row.id===input.dataset.selectRow && canSelect(row))) selected.add(input.dataset.selectRow);
         else selected.delete(input.dataset.selectRow);
         render();
       }
       if (input.dataset.column) {
         columnPreferences.set(input.dataset.column, input.checked);
+        window.assignmentListUtils.save(columnKey,[...columnPreferences]);
         render();
       }
       if (input.name === 'taskState') {
@@ -1035,7 +1126,7 @@
       }
       if (input.id === 'masked-sort') { sort = input.value; restart(); }
       if (input.id === 'masked-direction') { direction = input.value; restart(); }
-      if (input.id === 'masked-page') { page = Number(input.value); render(); }
+      if (input.id === 'masked-page') { page = Number(input.value);selected.clear();render(); }
       if (input.id === 'masked-size') { size = Number(input.value); restart(); }
     });
     root.addEventListener('keydown', event => {
@@ -1046,6 +1137,7 @@
     });
     assign.addEventListener('input', event => {
       const input = event.target;
+      if(input===transferReason){updateCounts();return;}
       if (!input.dataset.seat) return;
       counts[input.dataset.seat] = input.validity.valid ? Number(input.value) : 0;
       updateCounts();
@@ -1078,10 +1170,17 @@
         return;
       }
       const {scope:next, page:step, maskedDetail, maskedAssign} = button.dataset;
+      if (button.hasAttribute('data-assignment-return') && monitorMode) {
+        window.__switchNurtureAssignmentSource('masked');
+        return;
+      }
       if (next) {
         if (!poolTask && next !== scope && Object.hasOwn(assignmentScopes, next)) {
           forms.tasks.elements.category.value = '';
           criteria.tasks.delete('category');
+          const defaultState=next==='new'?'unassigned':'all';
+          if(!assignmentMode){forms.tasks.elements.taskState.value=defaultState;criteria.tasks.set('taskState',defaultState);}
+          else criteria.tasks.delete('taskState');
         }
         scope = next;
         if (scope === 'errors' && sort === '任务编码') { sort = '任务接收时间'; get('#masked-sort').value = sort; }
@@ -1097,17 +1196,29 @@
       }
       const assignedSeat = button.dataset.seatTodo;
       if (assignedSeat && (isSupervisor() || assignedSeat === role.value)) {
+        if (monitorMode) {
+          window.__openMaskedAssignedTasks(assignedSeat, role.value);
+          return;
+        }
         forms.tasks.reset();
         forms.tasks.elements.owner.value = assignedSeat;
         forms.tasks.elements.category.value = 'all';
-        forms.tasks.elements.taskState.value = 'todo';
+        if(forms.tasks.elements.taskState)forms.tasks.elements.taskState.value = 'todo';
         forms.tasks.querySelector('.lead-search-more').open = true;
         criteria.tasks = new FormData(forms.tasks);
         scope = 'new';
         restart();
-        forms.tasks.elements.taskState.focus();
+        (forms.tasks.elements.taskState || forms.tasks.elements.owner).focus();
       }
       if (step) { page += Number(step); render(); }
+      if (button.hasAttribute('data-clear-filters')) { (scope==='errors' ? forms.errors : forms.tasks).reset(); }
+      if (button.hasAttribute('data-reset-columns')) {
+        columnPreferences.clear();window.assignmentListUtils.save(columnKey,[]);render();
+      }
+      if (button.hasAttribute('data-export')) {
+        const rows=currentRows(), fields=tableColumns().filter(([label])=>visibleColumn(label));
+        get('#masked-feedback').textContent=window.assignmentListUtils.exportCsv('抖音掩码留资_'+scope,fields.map(([label])=>label),rows.map(row=>fields.map(([label,read])=>displayField(row,label,read(row))))) ? `已导出当前筛选结果 ${rows.length} 条（全部分页、当前显示字段）。` : '暂无符合筛选条件的数据可导出。';
+      }
       if (button.hasAttribute('data-fields')) {
         const open = get('#masked-fields').classList.toggle('show');
         button.setAttribute('aria-expanded', String(open));
@@ -1133,35 +1244,30 @@
       }
       if (maskedAssign) openAssign(records.filter(row => row.id === maskedAssign), '单条任务');
       if (button.dataset.maskedTransfer) {
-        const row = records.find(item => item.id === button.dataset.maskedTransfer);
-        if (row && canTransfer(row)) {
-          transferTarget = row;
-          targets = [row];
-          for (const id of Object.keys(agents)) counts[id] = 0;
-          accountInput.value = '';
-          get('#masked-assign-title').textContent = '坐席排班 · 转派任务';
-          assign.querySelector('[type=submit]').textContent = '确认转派';
-          assign.querySelector('[data-transfer-summary]').hidden = false;
-          assign.querySelector('[data-transfer-note]').hidden = false;
-          assign.querySelector('[data-transfer-task]').textContent = row.task;
-          assign.querySelector('[data-transfer-current]').textContent = displayOwner(row.owner);
-          get('#masked-assign-scope').textContent = '范围：单条任务转派';
-          get('#masked-target-count').textContent = '待转派：1 条';
-          renderAgents();
-          assign.showModal();
-          accountInput.focus();
-        }
+        const row=records.find(item=>item.id===button.dataset.maskedTransfer);
+        if(row && canTransfer(row))openTransfer([row],'单条任务转派');
       }
       if (button.hasAttribute('data-all')) openAssign(currentRows(), '当前查询结果');
-      if (button.hasAttribute('data-selected')) openAssign(currentRows().filter(row => selected.has(row.id)), '已勾选任务');
+      if (button.hasAttribute('data-selected')) {
+        const chosen=currentRows().filter(row=>selected.has(row.id));
+        if(chosen.some(row=>row.owner) && chosen.some(row=>!row.owner))get('#masked-feedback').textContent='请将待分配任务和待转派任务分开选择。';
+        else if(chosen.some(row=>row.owner))openTransfer(chosen,'已勾选任务转派');
+        else openAssign(chosen,'已勾选任务');
+      }
       if (button.hasAttribute('data-return-list')) showList();
-      if (button.hasAttribute('data-cancel')) assign.close();
+      if (button.hasAttribute('data-cancel') && !saving) assign.close();
       if (button.hasAttribute('data-agent-reset')) { accountInput.value = ''; renderAgents(); }
       if (button.hasAttribute('data-agent-search')) renderAgents(accountInput.value.trim());
       if (button.hasAttribute('data-average')) {
         const ids = availableAgentIds();
         if (!ids.length) return;
-        ids.forEach((id, index) => { counts[id] = Math.floor(targets.length / ids.length) + Number(index < targets.length % ids.length); });
+        if(transferTarget){
+          for(const id of Object.keys(counts))counts[id]=0;
+          for(const row of transferSnapshots){
+            const owner=ids.filter(id=>id!==row.owner).sort((a,b)=>counts[a]-counts[b])[0];
+            if(owner)counts[owner]++;
+          }
+        }else ids.forEach((id, index) => { counts[id] = Math.floor(targets.length / ids.length) + Number(index < targets.length % ids.length); });
         renderAgents(accountInput.value.trim());
       }
     });
@@ -1191,6 +1297,7 @@
         for (const {taskId, owner} of assignments) {
           const row = targets.find(target => target.id === taskId);
           row.owner = owner;
+          if(['old','overdue'].includes(row.bucket))row.assignmentQueueResolved=true;
           row.assignedAt = demoDate + ' 09:20:00';
         }
       }
@@ -1207,51 +1314,53 @@
     });
     async function submitTransfer(event) {
       event.preventDefault();
-      const row = transferTarget;
-      if (Object.values(counts).reduce((sum, value) => sum + value, 0) !== 1) return;
-      const owner = availableAgentIds().find(id => counts[id] === 1);
-      if (saving || !row || !canTransfer(row) || !Object.hasOwn(agents, owner) || owner === row.owner) return;
-      const controls = [...transferForm.querySelectorAll('button, input, select')];
-      saving = true;
-      controls.forEach(control => { control.disabled = true; });
-      transferFeedback.textContent = '';
+      const reason=transferReason.value.trim();
+      const assignments=transferAssignments();
+      if(saving || !isSupervisor() || !reason || reason.length>200 || !assignments)return;
+      saving=true;
+      const controls=[...transferForm.querySelectorAll('button,input,select,textarea')];
+      controls.forEach(control=>control.disabled=true);
+      transferFeedback.textContent='正在逐条转派…';
+      const successes=[],failures=[];
       try {
-        if (localWorkspace) {
-          const saved = await workspaceRequest('transfer', {taskId: row.id, fromOwner: row.owner, fromAssignedAt: row.assignedAtRaw, owner});
-          row.owner = saved.owner;
-          row.assignedAtRaw = saved.assignedAt;
-          row.assignedAt = localTime.format(new Date(saved.assignedAt));
-          render();
-          await refreshDccWorklist();
-        } else {
-          const assignedAt = localTime.format(new Date());
-          (row.demoTransfers ||= []).push({fromOwner: row.owner, previousAssignedAt: row.assignedAt, owner, assignedAt});
-          row.previousAgent = row.owner;
-          row.owner = owner;
-          if (row.followupPhoneWait?.needsSupervisor) { row.followupPhoneWait.needsSupervisor = false; row.followupPhoneWait.resolvedBy = 'supervisor'; row.followupPhoneWait.resolvedAt = new Date().toISOString(); }
-          row.assignedAt = assignedAt;
-          render();
+        for(const item of assignments){
+          const row=records.find(record=>record.id===item.id);
+          try {
+            if(!row || row.owner!==item.owner || (row.assignedAtRaw || row.assignedAt || '')!==item.assignedAt)throw new Error('任务归属已变化，请刷新后重试。');
+            if(!canTransfer(row))throw new Error(transferBlockReason(row) || '当前不可转派');
+            if(item.newOwner===row.owner)throw new Error('不能转回原坐席。');
+            if(localWorkspace){
+              const saved=await workspaceRequest('transfer',{taskId:item.id,fromOwner:item.owner,fromAssignedAt:item.assignedAt,owner:item.newOwner,reason});
+              row.owner=saved.owner;row.assignedAtRaw=saved.assignedAt;row.assignedAt=localTime.format(new Date(saved.assignedAt));
+            }else{
+              const assignedAt=localTime.format(new Date());
+              (row.demoTransfers ||= []).push({fromOwner:item.owner,previousAssignedAt:row.assignedAt,owner:item.newOwner,assignedAt,reason});
+              row.previousAgent=item.owner;row.owner=item.newOwner;row.assignedAt=assignedAt;
+              if(['old','overdue'].includes(row.bucket))row.assignmentQueueResolved=true;
+              if(row.followupPhoneWait?.needsSupervisor){row.followupPhoneWait.needsSupervisor=false;row.followupPhoneWait.resolvedBy='supervisor';row.followupPhoneWait.resolvedAt=new Date().toISOString();}
+            }
+            selected.delete(item.id);successes.push(item);
+          }catch(error){failures.push({...item,reason:error.message || '转派失败，请刷新任务状态。'});}
         }
-        transfer.close();
-        get('#masked-feedback').textContent = `任务 ${row.task} 已转派给 ${displayOwner(owner)}。`;
-        ([...list.querySelectorAll('[data-masked-transfer]')].find(link => link.dataset.maskedTransfer === row.id) || forms.tasks.elements.taskState).focus();
-      } catch (error) {
-        transferFeedback.textContent = error.message;
-        if (localWorkspace) await refreshDccWorklist();
-        transferTarget = records.find(item => item.id === row.id && item.owner === row.owner && item.assignedAtRaw === row.assignedAtRaw);
-      } finally {
-        saving = false;
-        controls.forEach(control => { control.disabled = false; });
-        if (transfer.open && (!transferTarget || !canTransfer(transferTarget))) {
-          transferForm.querySelector('[type=submit]').disabled = true;
-          transfer.querySelector('[data-cancel]').focus();
-        }
+        assign.close();
+        if(localWorkspace)await refreshDccWorklist();
+        selected.clear();
+        for(const item of failures){const row=records.find(record=>record.id===item.id);if(row && row.owner===item.owner && (row.assignedAtRaw || row.assignedAt || '')===item.assignedAt && canTransfer(row))selected.add(row.id);}
+        render();
+        get('#masked-feedback').textContent=`转派成功 ${successes.length} 条，失败 ${failures.length} 条。`+(failures.length?' '+failures.map(item=>`${item.task}：${item.reason}`).join('；'):'');
+        forms.tasks.elements.task.focus();
+      }finally{
+        saving=false;controls.forEach(control=>control.disabled=false);transferTarget=null;transferSnapshots=[];
       }
     }
 
-
     async function updatePrivacy(kind, id, button) {
-      if (!localWorkspace || !isSupervisor()) return;
+      if (!isSupervisor()) return;
+      const target=records.find(row=>row.id===id);
+      if(!target || !target.task || target.followupComplete)return;
+      const permitted=localWorkspace ? (kind==='retry'?target.privacy?.canRetry:target.privacy?.canReconcile)
+        : kind==='retry'?['failed','not_received'].includes(privacyStatus(target)):privacyStatus(target)==='timeout';
+      if(!permitted)return;
       const section = button.closest('.masked-privacy-actions');
       if (section.querySelector('button:disabled')) return;
       const buttons = [...section.querySelectorAll('button')];
@@ -1259,8 +1368,26 @@
       const feedback = get('#masked-privacy-feedback');
         feedback.textContent = '正在处理取号请求…';
       try {
-        const snapshot = await workspaceRequest('privacy/' + encodeURIComponent(id) + '/' + kind, {});
-        const row = readIntake(snapshot);
+        let row;
+        if(localWorkspace){
+          const snapshot = await workspaceRequest('privacy/' + encodeURIComponent(id) + '/' + kind, {});
+          row = readIntake(snapshot);
+        }else{
+          row=target;
+          row.privacy.initialStatus ||= row.privacy.status;
+          const at=localTime.format(new Date());
+          row.demoPrivacyEvents ||= [];
+          if(kind==='reconcile'){
+            const unknown=row.privacy.scenario==='timeout-unknown';
+            Object.assign(row.privacy,{status:unknown?'timeout':'not_received',reason:unknown?'演示：原请求结果仍未确认，请稍后核对。':'演示核对完成：原请求未取得号码，可以重新取号。'});
+            row.demoPrivacyEvents.push([at,'核对取号结果',row.privacy.reason]);
+          }else{
+            const expires=new Date(Date.now()+90*86400000);
+            row.privacy.attempt=(row.privacy.attempt || 1)+1;
+            Object.assign(row.privacy,{status:'available',number:'170****'+String(6100+Number(row.id)).slice(-4),availableAt:new Date().toISOString(),expiresAt:localTime.format(expires),expiresAtRaw:expires.toISOString(),reason:''});
+            row.demoPrivacyEvents.push([at,'主管重新取号','演示：发起第 '+row.privacy.attempt+' 次取号请求，沿用原任务。'],[at,'取号结果','演示：已取得可用虚拟号。']);
+          }
+        }
         const existing = records.find(record => record.id === id);
         if (existing) Object.assign(existing, row);
         render();
@@ -1269,7 +1396,7 @@
           showDetail(row, trigger, true);
           detailTrigger = trigger;
           const nextFeedback = get('#masked-privacy-feedback');
-          if (!nextFeedback.textContent.trim()) nextFeedback.textContent = '号码状态已更新。';
+          if (nextFeedback && !nextFeedback.textContent.trim()) nextFeedback.textContent = '号码状态已更新。';
           (detail.querySelector('[data-privacy-retry], [data-privacy-reconcile]') || get('#masked-detail-title')).focus({preventScroll: true});
         }
       } catch (error) {
@@ -1350,10 +1477,34 @@
     if (linkedRow && !linkedDetail) {
       scope = linkedRow.task ? linkedRow.bucket || 'new' : 'errors';
       const kind = linkedRow.task ? 'tasks' : 'errors';
-      if (linkedPending && !poolTask) forms.tasks.elements.taskState.value = 'todo';
+      if(linkedPending && !poolTask){
+        if(forms.tasks.elements.taskState)forms.tasks.elements.taskState.value='todo';
+        else if(assignmentMode && (linkedRow.bucket || 'new')==='new')forms.tasks.elements.category.value='all';
+      }
       forms[kind].elements.namedItem(linkedRow.task ? 'original' : 'identifier').value = linkedRow.original;
       criteria[kind] = new FormData(forms[kind]);
     }
+    root.maskedController = {
+      suspend() {
+        selected.clear();
+        clearTimeout(statisticsTimer);
+        detail.hidden = true;
+        list.hidden = false;
+      },
+      resume() { selected.clear(); render(); },
+      showTodo(account, perspective) {
+        role.value = perspective;
+        forms.tasks.reset();
+        forms.tasks.elements.owner.value = account;
+        forms.tasks.elements.category.value = 'all';
+        if(forms.tasks.elements.taskState)forms.tasks.elements.taskState.value = 'todo';
+        forms.tasks.querySelector('.lead-search-more').open = true;
+        criteria.tasks = new FormData(forms.tasks);
+        scope = 'new';
+        restart();
+        (forms.tasks.elements.taskState || forms.tasks.elements.owner).focus();
+      }
+    };
     render();
     if (linkedDetail) showDetail(linkedRow);
     if (poolTask) refreshDccIntake();

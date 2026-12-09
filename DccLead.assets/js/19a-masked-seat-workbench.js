@@ -1541,7 +1541,7 @@
         else if (transferring) handoffNote.textContent = destination
           ? `DNDC临时池将把任务转给「${intentCatalog.storeName(destination)}」。请填写未取到号码的经过，提交后总部停止跟进。`
           : '请先选择承接门店并填写未取到号码的经过。';
-        form.querySelector('[type=submit]').textContent = returning ? '确认退回临时池'
+        (form.querySelector('[type=submit]') || [...form.elements].find(control => control.matches('button[type=submit]'))).textContent = returning ? '确认退回临时池'
           : transferring ? '确认转派门店'
           : result.value === 'test_drive' ? '确认试驾排程' : '回访提交';
       };
@@ -1644,7 +1644,7 @@
   }
 
   async function submit(page, tabs, switchScope, form, row, confirmedWarning = false) {
-    const button = form.querySelector('button[type=submit]');
+    const button = (form.querySelector('button[type=submit]') || [...form.elements].find(control => control.matches('button[type=submit]')));
     const feedback = form.querySelector('[data-nt-masked-submit-status]');
     if (button.disabled || phoneWaiting(row) || needsSupervisor(row) || row.testDriveRequest || row.testDrive || row.followupComplete ||
         row.followupVerification && row.followupVerification.status !== 'failed') return;
@@ -1735,7 +1735,7 @@
     }
     const prefix = 'tasks/' + encodeURIComponent(row.id) + '/';
     const previousRecords = row.manualFollowupHistory || (row.manualFollowup ? [row.manualFollowup] : []);
-    if (!confirmDormantUnreachable(visit.visitResult || visit.result, previousRecords)) return;
+    if (!await confirmDormantUnreachable(visit.visitResult || visit.result, previousRecords)) return;
     const predictiveCall = !local && predictiveCalls.findLast(call => call.taskId === row.id && call.seat === account);
     if (predictiveCall && predictiveActive(predictiveCall)) {
       feedback.textContent = '请先处理该任务的预测外呼，再提交回访。';

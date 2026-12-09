@@ -280,7 +280,7 @@
 .masked-intake-assign .masked-transfer-summary dd { margin:4px 0 0; color:#1e3a5f; font-weight:500; line-height:22px; }
 .masked-intake-assign .masked-transfer-note { margin:10px 0 20px; color:#64748b; font-size:12px; line-height:20px; }
 .masked-intake-assign .masked-seat-context { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; color:#64748b; font-size:12px; line-height:22px; }
-.masked-intake-assign #masked-target-count { padding:1px 9px; border-radius:4px; color:#1748ac; background:#edf3ff; white-space:nowrap; font-weight:500; }
+.masked-intake-assign :is(#masked-target-count,.seat-target-count) { padding:1px 9px; border-radius:4px; color:#1748ac; background:#edf3ff; white-space:nowrap; font-weight:500; }
 .masked-intake-assign .sd-modal-filter { display:flex; align-items:center; gap:8px; padding:0; margin:0 0 16px; border:0; }
 .masked-intake-assign .sd-modal-filter label { flex:1; flex-wrap:nowrap; gap:12px; font-size:13px; color:#475569; white-space:nowrap; }
 .masked-intake-assign .sd-form-input { box-sizing:border-box; height:34px; border:1px solid #cfd9e8; border-radius:5px; padding:6px 10px; background:#fff; color:#1e293b; font:inherit; box-shadow:none; }
@@ -317,3 +317,12 @@
 
 .masked-intake-assign .sd-btn { opacity:1; transition:background-color .15s, border-color .15s, color .15s; }
 .masked-intake-assign .sd-btn:disabled { opacity:1; }
+
+/* 常规分配与掩码分配共用 masked-intake-assign 的弹窗样式。 */
+.sd-regular-assign { display:flex; flex-direction:column; }
+.sd-regular-assign .sd-modal-table-wrap { max-height:none; }
+.sd-regular-assign .sd-data-table .is-mono { font-family:inherit; }
+.sd-regular-assign .sd-data-table .sd-tag-success { padding:1px 5px; font-size:11px; line-height:18px; }
+.sd-regular-assign #modalAssignedCount { color:inherit; font-weight:500; }
+.sd-regular-assign #regular-assign-feedback { color:#b91c1c; font-size:12px; line-height:20px; margin:12px 0 0; }
+.sd-regular-assign #regular-assign-feedback:empty { display:none; }

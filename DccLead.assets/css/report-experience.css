@@ -1,0 +1,39 @@
+/* Embedded employee report: same controls, tighter hierarchy, unchanged metrics. */
+:root {--r:8px;--brand:#0848c9;--blue:#0848c9;--ink:#334155;--muted:#64748b;--line:#e2e8f0;--line2:#cfd9e8;}
+body {font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;}
+.topbar-inner {padding:9px 16px;min-height:48px;gap:12px;}
+.brand h1 {font-size:16px;font-weight:600;}
+.wrap {padding:0 16px 28px;}
+.panel {border:1px solid #dce5ef;box-shadow:none;}
+#filters.panel {padding:12px 14px;margin-top:12px;}
+#filters .panel-head {padding:0;margin:0 0 10px;border:0;}
+#filters .panel-head h2 {font-size:15px;}
+#filters .panel-head .hint {background:transparent;padding:0;border-radius:0;color:#64748b;}
+#filters .fgrid {gap:8px;}
+#filters .time-range-filter {padding:0;background:transparent;border:0;}
+#filters .time-range-filter > .flabel {display:none;}
+#filters .time-range-control {grid-template-columns:minmax(120px,1fr) minmax(90px,.65fr) minmax(120px,1fr) minmax(90px,.65fr) auto;gap:10px;}
+#filters .time-field {display:flex;flex-direction:column;align-items:stretch;gap:5px;}
+#filters :is(input[type=date],select,.agent-multi-trigger) {height:36px;font-size:13px;border-radius:4px;}
+#filters .filter-time-actions .btn,.btn {height:36px;border-radius:5px;font-size:13px;font-weight:500;}
+#filters .filter-time-actions {align-self:end;}
+#employeeExtraFilters {grid-column:1/-1;border-top:1px solid #e2e8f0;margin-top:2px;}
+#employeeExtraFilters > summary {padding:7px 0 0;cursor:pointer;font-size:13px;font-weight:500;color:#0848c9;}
+#employeeExtraFiltersBody {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:12px;}
+#filters #employeeExtraFiltersBody .fitem {grid-column:auto !important;}
+#filters .hitline {margin-top:8px;padding:7px 0 0;line-height:18px;font-size:12px;}
+.nav {margin-top:12px;padding:8px 12px;}
+.sec {margin-top:14px;}
+.sec-head {margin-bottom:8px;}
+.kpis {gap:10px;margin-top:10px;}
+.kpi {padding:12px 14px;min-height:126px;border:1px solid #e2e8f0;box-shadow:none;}
+.kpi .kv {font-size:26px;}
+.kpi .accent-bar {background:#cbd5e1 !important;}
+.btn:disabled {background:#f1f5f9 !important;color:#94a3b8 !important;border-color:#e2e8f0 !important;cursor:not-allowed;}
+button:focus-visible,a:focus-visible {outline:2px solid #2563eb;outline-offset:2px;}
+@media(max-width:760px){#filters .time-range-control {grid-template-columns:1fr 1fr;}#filters .filter-time-actions{grid-column:1/-1;}#employeeExtraFiltersBody{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(min-width:761px){#filters .filter-time-actions {grid-column:auto !important;}}
+#filters .time-range-filter {border-radius:0;}
+.nav {margin-top:8px;margin-bottom:8px;padding-top:4px;padding-bottom:4px;}
+.is-embedded-report .brand {display:none;}
+.is-embedded-report .topbar-inner {min-height:44px;padding:6px 14px;}

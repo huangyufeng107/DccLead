@@ -7230,15 +7230,15 @@ function nevDailySaveTpl() {
   if (typeof showToast === 'function') showToast('邮件模板配置已保存', true);
   openNevDailyEmailModal('list');
 }
-function nevDailySendNow(id) {
+async function nevDailySendNow(id) {
   const t = nevDailyEmailTemplates.find(x => x.id === id);
-  if (t && t.sentToday && !confirm('当天已发送过邮件，是否继续发送？')) return;
+  if (t && t.sentToday && !await window.DccUI.confirm('当天已发送过邮件，是否继续发送？')) return;
   if (t) { t.sentToday = true; t.lastSent = new Date().toLocaleString('zh-CN', { hour12: false }); }
   closeNevDailyEmailModal();
   if (typeof showToast === 'function') showToast('原型演示：已记录发送' + (t ? '【' + t.title.replace('{日期}', opsNevDailyDate) + '】' : '') + '，未实际投递邮件', true);
 }
-function nevDailyDeleteTpl(id) {
-  if (!confirm('确定删除吗?')) return;
+async function nevDailyDeleteTpl(id) {
+  if (!await window.DccUI.confirm('确定删除吗?')) return;
   nevDailyEmailTemplates = nevDailyEmailTemplates.filter(t => t.id !== id);
   renderNevDailyEmailModal();
   if (typeof showToast === 'function') showToast('模板已删除', true);
@@ -7985,11 +7985,11 @@ function aiDailyEmailPagerHTML(kind, total, page, size) {
 }
 
 /* —— 立即发送：先校验当天是否已发送（对齐现网 checkPermission） —— */
-function aiDailyCheckAndSend() {
+async function aiDailyCheckAndSend() {
   const dateText = aiDailyDateText();
   const sent = aiDailyEmailLogs.some(l => l.reportStatDate === dateText);
   if (sent) {
-    if (confirm('报表统计日期 ' + dateText + ' 当天已发送过邮件，是否继续发送？')) {
+    if (await window.DccUI.confirm('报表统计日期 ' + dateText + ' 当天已发送过邮件，是否继续发送？')) {
       opsAiQualityEmailModal = 'send';
       renderAiDailyEmailDrawer();
     }
@@ -8032,8 +8032,8 @@ function aiDailyCfgToggle(id) {
   renderAiDailyEmailDrawer();
   if (typeof showToast === 'function') showToast(`任务【${c.taskName}】已${c.isActive ? '启用' : '停用'}`, true);
 }
-function aiDailyCfgDelete(id) {
-  if (!confirm('确定删除吗?')) return;
+async function aiDailyCfgDelete(id) {
+  if (!await window.DccUI.confirm('确定删除吗?')) return;
   aiDailyEmailConfigs = aiDailyEmailConfigs.filter(x => x.id !== id);
   renderAiDailyEmailDrawer();
   if (typeof showToast === 'function') showToast('删除成功', true);

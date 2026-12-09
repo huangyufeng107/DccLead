@@ -74,9 +74,9 @@ const scheduleMonthCache = { [currentScheduleYear + '-' + currentScheduleMonth]:
 let schedulePageIndex = 1;
 let schedulePageSize = 20;
 let shiftTypes = [
-  { name: '早班', time: '09:00-18:00', color: '#1890ff' },
-  { name: '中班', time: '12:00-21:00', color: '#52c41a' },
-  { name: '晚班', time: '14:00-23:00', color: '#722ed1' }
+  { name: '早班', time: '09:00-18:00', color: '#dbeafe' },
+  { name: '中班', time: '12:00-21:00', color: '#f1f5f9' },
+  { name: '晚班', time: '14:00-23:00', color: '#cbd5e1' }
 ];
 
 function setSchedulingNavVisible(visible) {
@@ -237,8 +237,8 @@ function toggleSeatStatus(id) {
   renderSeatTable(seatData);
 }
 
-function deleteSeat(id) {
-  if (!confirm('确定要删除该坐席吗？')) return;
+async function deleteSeat(id) {
+  if (!await window.DccUI.confirm('确定要删除该坐席吗？')) return;
   var idx = seatData.findIndex(function(s){return s.id===id});
   if (idx > -1) { seatData.splice(idx, 1); showToast('坐席已删除', true); renderSeatManagementPage(); }
 }
@@ -381,8 +381,8 @@ function toggleSmsStatus(id) {
   filterSmsTable();
 }
 
-function deleteSms(id) {
-  if (!confirm('确定要删除该模板吗？')) return;
+async function deleteSms(id) {
+  if (!await window.DccUI.confirm('确定要删除该模板吗？')) return;
   var idx = smsTemplateData.findIndex(function(t){return t.id===id});
   if (idx > -1) { smsTemplateData.splice(idx, 1); showToast('模板已删除', true); refreshSmsTemplateSummary(); filterSmsTable(); }
 }
@@ -994,7 +994,7 @@ function renderScheduleTable() {
       var isToday = isCurrentMonth && d === today.getDate();
       var shiftInfo = shiftTypes.find(function(s){return s.name === shift});
       var bgColor = shiftInfo ? shiftInfo.color : '#f5f5f5';
-      var textColor = shiftInfo ? '#fff' : '#8c8c8c';
+      var textColor = shiftInfo ? '#334155' : '#64748b';
       dayCells += '<td class="schedule-day-cell" style="padding:4px;text-align:center' + (isToday ? ';box-shadow:inset 0 0 0 2px #1890ff' : '') + '" title="' + seat.name + ' ' + d + '日 ' + shift + '"><button type="button" class="schedule-shift-badge" data-schedule-account="' + seat.account + '" data-schedule-day="' + d + '" aria-label="' + seat.name + ' ' + d + '日 ' + shift + '，点击切换班次" style="background:' + bgColor + ';color:' + textColor + '" onclick="toggleScheduleDay(\'' + seat.account + '\',' + d + ')">' + (shift === '休息' ? '休' : shift.substring(0,1)) + '</button></td>';
     }
     var scoreColor = seat.score >= 90 ? '#52c41a' : seat.score >= 80 ? '#1890ff' : '#faad14';
@@ -1246,6 +1246,7 @@ registerUiActionCallback('scheduling-tab-switch', function(tab) {
       }
     });
     window.renderTransferPanels();
+    window.DccUI?.clearFieldError('#transferLeftList');
   };
 
   window.removeFromRightPanel = function (acc) {
@@ -1254,6 +1255,7 @@ registerUiActionCallback('scheduling-tab-switch', function(tab) {
   };
 
   window.renderTransferPanels = function () {
+    document.getElementById('newSeatModal')?.setAttribute('data-ux-selected-accounts', selectedNewCandidateAccounts.slice().sort().join(','));
     const leftSearch = (document.getElementById('transferLeftSearch')?.value || '').trim().toLowerCase();
     const rightSearch = (document.getElementById('transferRightSearch')?.value || '').trim().toLowerCase();
 
@@ -1371,6 +1373,7 @@ registerUiActionCallback('scheduling-tab-switch', function(tab) {
   window.saveNewSeats = function () {
     if (!selectedNewCandidateAccounts.length) {
       showToast('请在“添加坐席账号”中选择至少一个坐席账号', false);
+      window.DccUI?.fieldError('#transferLeftList', '请选择坐席账号，并添加到右侧已选列表。');
       return;
     }
     const team = document.getElementById('newSeatTeam').value;
@@ -1385,10 +1388,15 @@ registerUiActionCallback('scheduling-tab-switch', function(tab) {
 
     if (!skillValue || scoreVal === '' || !team || !Number.isInteger(dailyMax) || dailyMax < 1 || !Number.isInteger(dailyMin) || dailyMin < 1 || !Number.isInteger(score) || score < 1 || score > 100) {
       showToast('请完整填写必填项；业绩评分须为1-100正整数，任务接收量须为正整数', false);
+      const invalidTarget = !skillValue ? '#newSeatSkill' : !team ? '#newSeatTeam' :
+        !Number.isInteger(score) || score < 1 || score > 100 || scoreVal === '' ? '#newSeatScore' :
+        !Number.isInteger(dailyMax) || dailyMax < 1 ? '#newSeatDailyMax' : '#newSeatDailyMin';
+      window.DccUI?.fieldError(invalidTarget, '请填写有效值：评分为1–100整数，任务接收量为正整数。');
       return;
     }
     if (dailyMin > dailyMax) {
       showToast('当日新任务最小接收量不能大于最大接收量', false);
+      window.DccUI?.fieldError('#newSeatDailyMin', '最小接收量不能大于最大接收量。');
       return;
     }
     if (aliCtiEmployeeId && selectedNewCandidateAccounts.length > 1) {
