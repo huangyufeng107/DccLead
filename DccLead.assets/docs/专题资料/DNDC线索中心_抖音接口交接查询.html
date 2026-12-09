@@ -136,6 +136,13 @@ td { padding:11px 12px; border-bottom:1px solid #e8eef5; vertical-align:middle; 
 .detail-state.ok { border-left-color:#368a64 }
 .detail-state p { margin:0; color:var(--muted) }
 .summary { display:grid; grid-template-columns:1fr 1fr; gap:10px 20px; padding:14px 16px; margin:0 }
+.code-summary-header { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px 16px; padding:12px 16px; border-bottom:1px solid var(--line) }
+.code-summary-header h3 { margin:0 }
+.code-summary-header .btn { min-height:32px; padding:4px 10px; color:var(--blue) }
+.code-summary-header .btn[aria-expanded="true"] { background:var(--blue-soft) }
+.code-origin { margin:5px 0 0; padding:6px 8px; border-left:2px solid #709ace; border-radius:0 4px 4px 0; background:var(--blue-soft); color:#315582; font-size:12px }
+.code-origin strong { font-weight:650 }
+.code-summary-note { padding:0 16px 12px; margin:0; color:var(--muted); font-size:12px }
 .handoff-link { margin:0; padding:0 16px 14px }
 .summary dt,.logmeta dt { font-size:12px; color:var(--muted) }
 .summary dd,.logmeta dd { margin:2px 0 0; overflow-wrap:anywhere }
@@ -1026,6 +1033,34 @@ function handoffIdentifiers(r) {
     ...(r.returned?.receiptId ? [['临时池退回回执',r.returned.receiptId]] : []),
     ...(r.testDrive ? [['试驾申请编号',r.candidate.id],['正式线索编号',r.formalId],['联友试驾工单号',r.driveOrder || '待核对']] : [])];
 }
+function codeOrigin(label,r) {
+  const formal=['车巴巴正式线索表','合格结果回传后，车巴巴正式入表时取得。'];
+  const origins={
+    '原推送 ID':['抖音／字节','媒体首次推送留资时随原报文提供。车巴巴保存原值。'],
+    '入池关联标识':['车巴巴送池请求','送池时已携带，用于关联车巴巴和临时池记录。实际赋号规则待联调。'],
+    'DNDC临时池派单任务标识':['DNDC临时池','确定跟进方并创建派单任务时生成。补派沿用原任务标识。'],
+    '接收方任务编号':[r.receiver || '接单系统','接单系统创建本方跟进任务时生成，交接查询从接单回执取得。'],
+    '试驾申请编号':['总部 DCC','坐席首次提交试驾申请时生成，用于核对同一次申请及建单结果。'],
+    '正式线索编号':formal,
+    '车巴巴正式线索编号':r.testDrive ? [formal[0],'与上方「正式线索编号」共用本条入表记录。'] : formal,
+    '联友试驾工单号':['联友试驾排程','联友成功建立试驾工单时生成，交接查询按建单结果回写。'],
+    '线索中心编号':['DNDC 线索中心','正式线索同步并取得有效业务接收回执后可查。']
+  };
+  return origins[label];
+}
+function renderCodeSummary(r) {
+  const fields=[
+    ...handoffIdentifiers(r),['接收入口',entryName(r.entry)],['油电 / 原门店',r.car+' / '+r.store],['首次接收',r.received],
+    ...(!r.local?[['车巴巴正式线索编号',r.formalId||'尚未入表'],['线索中心编号',r.centerId||'尚未取得有效接收结果']]:[])
+  ];
+  const rows=fields.map(([label,value])=>{
+    const origin=codeOrigin(label,r);
+    return '<div><dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd>'+
+      (origin ? '<dd class="code-origin" data-code-origin hidden><strong>'+esc(origin[0])+'</strong><br>'+esc(origin[1])+'</dd>' : '')+'</div>';
+  }).join('');
+  return '<div class="code-summary-header"><h3>线索信息</h3><button type="button" class="btn" data-code-toggle aria-expanded="false" aria-controls="handoff-code-summary">展开编码说明</button></div>'+
+    '<div id="handoff-code-summary"><dl class="summary">'+rows+'</dl><p class="code-summary-note" data-code-origin hidden>说明按业务环节标注。具体请求和回执时间见「交接时间线」。</p></div>';
+}
 function verificationProgress(r) {
   if (!r.candidate || !r.local && (!r.intake || r.intake.type==='none')) return '';
   const candidate=r.candidate;
@@ -1069,10 +1104,7 @@ function detailBody() {
   }).join('');
   $('drawer-content').innerHTML='<section class="detail-state '+status.type+'" aria-label="当前状态"><h3>'+esc(stageNames[key])+' '+chip(status)+'</h3><p>'+esc(reason)+'</p>'+
     '</section>'+
-    '<section class="panel" aria-label="线索信息"><dl class="summary">'+pairs([
-      ...handoffIdentifiers(r),['接收入口',entryName(r.entry)],['油电 / 原门店',r.car+' / '+r.store],['首次接收',r.received],
-      ...(!r.local?[['车巴巴正式线索编号',r.formalId||'尚未入表'],['线索中心编号',r.centerId||'尚未取得有效接收结果']]:[])
-    ])+'</dl>'+workbenchLink(r)+
+    '<section class="panel" aria-label="线索信息">'+renderCodeSummary(r)+workbenchLink(r)+
     (r.mergeResult ? '<p class="handoff-link"><button class="btn" type="button" data-merged-original="'+esc(r.mergedFrom)+'">查看原单回传</button></p>' : '')+
     '</section>'+verificationProgress(r)+'<section class="panel"><div class="tabs" role="tablist" aria-label="交接详情内容">'+tabs+'</div>'+
     '<div class="tabcontent" id="detail-tabbody" role="tabpanel" aria-labelledby="detail-'+activeTab+'">'+
@@ -1208,6 +1240,14 @@ $('prev').addEventListener('click',()=>turnPage(-1));
 $('next').addEventListener('click',()=>turnPage(1));
 $('drawer-content').addEventListener('click',event=>{
   if(!selected) return;
+  const codeToggle=event.target.closest('[data-code-toggle]');
+  if(codeToggle) {
+    const expanded=codeToggle.getAttribute('aria-expanded')!=='true';
+    codeToggle.setAttribute('aria-expanded',String(expanded));
+    codeToggle.textContent=expanded?'收起编码说明':'展开编码说明';
+    $('handoff-code-summary').querySelectorAll('[data-code-origin]').forEach(note=>{note.hidden=!expanded;});
+    return;
+  }
   const original=event.target.closest('[data-merged-original]');
   if(original) {
     openMergedOriginal(selectedRecord,true);
