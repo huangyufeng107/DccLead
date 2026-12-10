@@ -16,6 +16,7 @@
     scheduling: () => showSchedulingPage('schedule-management'),
     alicti: () => manual('alicti-predict-precall-config'),
     'manual-config': () => manual('frequent-intent-policy'),
+    'manual-unconnected-config': () => manual('manual-unconnected-config'),
     'caller-number-sync': () => manual('caller-number-sync'),
     'tianwang-manual': () => manual('tianwang-manual-dispatch'),
     'tianwang-ai': () => ai('tianwang-ai-dispatch'),
@@ -28,6 +29,7 @@
       window.__switchNurtureMainTab('my_task');
       window.openMaskedSeatWorkbench();
     },
+    'masked-lead-monitor': () => { showNurtureTaskPage(); window.__switchNurtureMainTab('masked_intake'); },
     'masked-lead-intake': () => { showNurtureTaskPage(); window.__switchNurtureAssignmentSource('masked'); },
     'test-drive': () => showTestDriveSchedulingPage(),
     'test-drive-t3': () => {

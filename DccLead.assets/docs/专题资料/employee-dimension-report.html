@@ -129,6 +129,7 @@ tbody tr:nth-child(even):hover{background:#F6FAFF}
 .g2{background:rgba(242,163,60,.14);color:#A4640E}
 .up2{color:var(--ok);font-weight:700}
 .dn2{color:var(--bad);font-weight:700}
+#agentTable th[data-k="defeated"],#agentTable th[data-k="defeatedRate"],#agentTable td.employee-defeat-metric{min-width:116px;white-space:nowrap}
 /* ===== 口径说明 ===== */
 details.docs{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);margin-top:26px;overflow:hidden}
 details.docs summary{cursor:pointer;padding:16px 20px;font-size:15px;font-weight:800;list-style:none;display:flex;align-items:center;gap:8px}
@@ -255,7 +256,7 @@ details.docs[open] summary .arr{transform:rotate(90deg)}
 
 <link rel="stylesheet" href="../../css/report-experience.css?v=20261209-ui-upgrade">
 </head>
-<body>
+<body><aside data-document-role="reference" style="margin:16px;padding:14px 18px;border:1px solid #bfdbfe;border-radius:8px;background:#eff6ff;color:#334155;font:13px/1.7 -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif"><strong>材料定位：原型演示参考。</strong>本材料保留来源、技术细节或阶段记录；页面操作、字段和验收以<a style="color:#004ac6" href="../核心文档/DccLead_功能说明.html?v=20261210-semantic-review#tab-6-seat-report">现行功能说明</a>为准。待确认内容不视为已确认业务规则，演示或复测结果不代表生产实施。</aside>
 
 <div class="topbar">
   <div class="topbar-inner">
@@ -501,6 +502,8 @@ details.docs[open] summary .arr{transform:rotate(90deg)}
             <th data-k="yi" title="截至所选结束时间最新回访级别为H/A/B的任务量">意向客户量</th>
             <th data-k="yiRate">意向客户占比</th>
             <th data-k="dispatch">下发量合计</th>
+            <th data-k="defeated" title="同一人工任务截至所选结束时间的最新有效回访结果为战败、休眠未购或休眠失联，按任务编码去重；不额外判断线索状态">战败线索量</th>
+            <th data-k="defeatedRate" title="战败线索量 ÷ 同行外呼任务量；同筛选、同员工归属；保留1位小数，分母为0显示—">战败线索率</th>
             <th data-k="schedule">排程量</th>
             <th data-k="drive">试驾量</th>
             <th data-k="order">订单量</th>
@@ -691,6 +694,26 @@ function latestRecord(t, endTime){
     if (record.time <= endTime && (!latest || record.time > latest.time)) latest = record;
   });
   return latest;
+}
+/* NEV330: 独立按任务及统计截止时点判断，不复用线索状态分类或改变既有指标。 */
+function addEmployeeDefeatMetrics(output, tasks, endTime){
+  var byTask = new Map();
+  tasks.forEach(function(task){
+    var record = latestRecord(task, endTime);
+    var previous = byTask.get(task.seq);
+    if (!previous) byTask.set(task.seq, {agentId:task.agentId,record:record});
+    else if (record && (!previous.record || record.time > previous.record.time)) previous.record=record;
+  });
+  var byAgent = new Map();
+  byTask.forEach(function(task){
+    if (task.record && ['战败','休眠未购','休眠失联'].includes(task.record.result)) {
+      byAgent.set(task.agentId, (byAgent.get(task.agentId) || 0) + 1);
+    }
+  });
+  output.perAgent.forEach(function(agent){
+    agent.defeated=byAgent.get(agent.id) || 0;
+    agent.defeatedRate=agent.outbound>0 ? agent.defeated/agent.outbound : null;
+  });
 }
 function firstRecord(t){return t.records.length?t.records[0]:null;}
 function latestResult(t){var r=latestRecord(t);return r?r.result:null;}
@@ -935,6 +958,7 @@ function compute(f,skipPrev){
       avgFollow:a.assigned?a.recs/a.assigned:0,yi:a.yi,yiRate:a.outbound?a.yi/a.outbound:0,
       dispatch:a.dispatch,drive:a.drive,order:a.order,lock:a.lock,deal:a.deal,perCapita:pc};
   });
+  addEmployeeDefeatMetrics(out,tasks,f.end);
   /* ---- 回访结果分布 ---- */
   var buckets={下次回访:0,下发类:0,休眠:0,战败:0,无效:0,未回访:0};
   tasks.forEach(function(t){
@@ -1301,6 +1325,8 @@ function renderTable(o){
       '<td class="up2">'+num(r.yi)+'</td>'+
       '<td>'+pct(r.yiRate)+'</td>'+
       '<td>'+num(r.dispatch)+'</td>'+
+      '<td class="employee-defeat-metric">'+num(r.defeated)+'</td>'+
+      '<td class="employee-defeat-metric">'+(r.outbound?pct(r.defeatedRate):'—')+'</td>'+
       '<td>'+num(r.schedule)+'</td>'+
       '<td>'+num(r.drive)+'</td>'+
       '<td>'+num(r.order)+'</td>'+
@@ -1368,10 +1394,10 @@ function exportCSV(){
     if(typeof va==='string')return sortDir*va.localeCompare(vb,'zh');
     return sortDir*(va-vb);
   });
-  var heads=['排名','坐席ID','坐席名称','小组','线索量','外呼任务量','已分配任务量','接通任务量','接通任务率','≥10s通话接通量','≥10s通话接通率','有效外呼率(60s)','外呼加微量','外呼加微率','继续跟进任务量','已处理量','平均跟进次数','意向客户量','意向客户占比','下发量合计','排程量','试驾量','订单量','锁单量','成交量','人日均接通时长(h)'];
+  var heads=['排名','坐席ID','坐席名称','小组','线索量','外呼任务量','已分配任务量','接通任务量','接通任务率','≥10s通话接通量','≥10s通话接通率','有效外呼率(60s)','外呼加微量','外呼加微率','继续跟进任务量','已处理量','平均跟进次数','意向客户量','意向客户占比','下发量合计','战败线索量','战败线索率','排程量','试驾量','订单量','锁单量','成交量','人日均接通时长(h)'];
   var lines=[heads.join(',')];
   rows.forEach(function(r,i){
-    lines.push([i+1,r.id,r.name,r.group,r.leads,r.outbound,r.assigned,r.connectTask,pct(r.connectTaskRate),r.connect10,r.outbound?pct(r.connect10Rate):"—",pct(r.eff60Rate),r.wecomAdd,pct(r.wecomAddRate),r.follow,r.done,n2(r.avgFollow),r.yi,pct(r.yiRate),r.dispatch,r.schedule,r.drive,r.order,r.lock,r.deal,n2(r.perCapita)].join(','));
+    lines.push([i+1,r.id,r.name,r.group,r.leads,r.outbound,r.assigned,r.connectTask,pct(r.connectTaskRate),r.connect10,r.outbound?pct(r.connect10Rate):"—",pct(r.eff60Rate),r.wecomAdd,pct(r.wecomAddRate),r.follow,r.done,n2(r.avgFollow),r.yi,pct(r.yiRate),r.dispatch,r.defeated,r.outbound?pct(r.defeatedRate):"—",r.schedule,r.drive,r.order,r.lock,r.deal,n2(r.perCapita)].join(','));
   });
   var blob=new Blob(['\uFEFF'+lines.join('\n')],{type:'text/csv;charset=utf-8;'});
   var a=document.createElement('a');

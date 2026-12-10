@@ -549,7 +549,7 @@
 <tr><td>抖音掩码留资</td><td>总部 DCC 确认接单并建单</td><td>人工待分配、AI 跟进或待主管处理，并记录命中规则及配置版本</td></tr>
 <tr><td>抖音重推或回执待核对</td><td>临时池重新推送同一线索或接单回执未确认</td><td>已分流任务沿用原结果。待核对任务在确认接单后执行分流</td></tr>
 </tbody></table></div>
-</section>
+<div id="FLOW-010-transfer"><h3>主管分配与转派</h3><p>常规培育线索与抖音掩码留资共用新任务、旧任务、逾期任务三类入口：新任务为首次分配，旧任务为已分配后再次转派，逾期沿用现行运营分类。任务分类确定处理范围，分配页取消重复的“处理范围／待分配／待跟进／全部待处理”筛选。掩码快捷区保留任务编码、线索编码、客户姓名、联系电话、意向车系五项；常规来源沿用现有适用筛选，低频条件放在“更多筛选”。 主管可对旧任务、逾期任务单条或勾选后批量转派，表头全选仅选择当前页可转派任务；不提供“转派全部筛选结果”。已首跟、首跟逾期或回访逾期本身不构成转派拦截。掩码任务须处于人工待跟进；等待明文回传、手机号核验中、核验结果待确认、号码核验已通过、试驾申请处理中等保护状态不可转派，列表显示拦截原因。转派只改变符合条件任务的归属并保留跟进历史。</p><p>选择授权范围内目标坐席、填写转派原因；不能转回任务原坐席，分配数量之和须等于任务数，平均分配仍满足这些约束。提交时逐条复核归属及分配时间快照，过期或被其他人处理的任务不覆盖。结果分别列出成功与失败原因；重试只处理仍符合条件的失败任务。归属变更后原坐席不得继续提交，新坐席按现行时效规则接手；已有首跟记录不清空。</p><p>“分配筛选结果”仅用于符合条件的未分配任务，范围覆盖当前筛选的全部分页；旧任务、逾期任务使用“转派选中任务”，不以置灰的分配按钮代替转派入口。字段显示控制当前列及顺序；任务分配 CSV 导出覆盖当前筛选全部分页并采用当前可见列顺序，保留中文编码、长编号与公式文本保护。该导出口径不改变总部掩码人工报表的独立导出权限。 <a href="DccLead_%E5%8A%9F%E8%83%BD%E8%AF%B4%E6%98%8E.html?v=20261210-semantic-review#task-assignment-transfer">功能规格与验收</a></p><h3>取号异常处理</h3><p>主管在取号失败或未收到号码的任务详情首屏，先看到状态、失败原因及“重新取号”入口；普通坐席不能执行主管重取操作。请求超时或结果待确认时先核对供应商结果，避免重复申请。重取沿用原任务编码，更新号码及有效期，刷新列表和详情并记录操作历史；取号中或正常可拨状态不重复发起。正式供应商接口及幂等回执仍需联调。</p></div><div id="FLOW-010-scope-monitor"><h3>人工激活规则的适用线索与查询入口</h3><p>适用线索为必填单选，复用“推送预外呼配置”的常规培育线索（standard）与抖音掩码留资（masked）枚举。新增默认常规培育线索；历史记录缺少 leadScope 时按常规培育线索回显，避免旧规则自动扩大到掩码线索。 适用线索是命中前置范围，与所选条件模式及其他命中条件取“且”；同一来源内继续按权重升序、同权重按创建时间倒序判定。切换条件模式保留适用线索，只校验当前模式的条件；保存时清理另一模式字段。列表、筛选、编辑和只读查看共用该值。服务端执行前须按来源过滤规则；本地原型已实现配置保存与查询回显，实际激活调度仍待正式接口联调。</p><p>主管在任务分配中安排人工归属，在掩码留资监控中查看即时预警，在总部培育报表中回查人工／AI明细和号码、回执历史。监控与报表只读查询不改变任务归属或结案条件。</p></div></section>
 <article class="card" id="FLOW-010-flow"><h2>处理流程</h2><p class="lead">从线索接收入口进入对应流程。抖音掩码留资的规则匹配与处理结果见下方「抖音掩码留资接单后分流」。</p><div class="diagram-wrap"><pre class="mermaid">flowchart TB
  A[总部 DCC 收到线索] --> Entry{线索类型}
  Entry -->|常规培育线索| B{必填校验通过？}
@@ -627,11 +627,11 @@
 <ul>
 <li><strong>适用线索</strong>覆盖意向车系、SmartCode、大项目名、渠道编码、线索状态和意向门店。历史规则默认适用常规培育线索。抖音任务同时匹配「抖音掩码留资」和规则配置的业务条件。</li>
 <li><strong>结果核对</strong>在「接单后分配」查看命中规则、外呼类型、比例配置、策略版本和分配判断时间。已分流任务保留原结果，后续发布用于新确认接单的任务。</li>
-<li><strong>页面承接</strong>　配置人员维护六类规则和分配比例；主管处理人工队列与预警；坐席在「我的任务」外呼、核验及退回。运营分别在人工／AI 外呼明细与详情、人工／AI 统计以及 AI 异常清单对账。<a href="DccLead_功能说明.html#masked90-pages">影响页面与验收</a>。</li>
+<li><strong>页面承接</strong>　配置人员维护六类规则和分配比例；主管处理人工队列与预警；坐席在「我的任务」外呼、核验及退回。运营分别在人工／AI 外呼明细与详情、人工／AI 统计以及 AI 异常清单对账。<a href="../%E9%9C%80%E6%B1%82%E8%AF%B4%E6%98%8E/%E6%8A%96%E9%9F%B3%E6%8E%A9%E7%A0%81%E7%95%99%E8%B5%84%E4%B8%8E%E6%80%BB%E9%83%A8DCC%E8%B7%9F%E8%BF%9B_%E9%9C%80%E6%B1%82%E8%AF%B4%E6%98%8E.html?v=20261210-semantic-review#masked90-pages">影响页面与验收</a>。</li>
 <li><strong>结案与对账</strong>DCC 取得当前候选核验通过结果或临时池退回接收确认后结案。车巴巴回传与正式下发分别记录。到期前已受理候选继续核验。正式接口、话路、自动回收及退回承接待联调。</li>
-<li><a href="../../../../产品方案/抖音掩码系统改造执行方案/90天临时方案.html#dcc-followup-flow">90 天端到端交接流程</a> · <a href="DccLead_版本日志.html#version-3-3">版本日志 v3.3</a> · <a href="DccLead_功能说明.html#masked90-spec">总部 DCC 功能说明</a></li>
+<li><a href="../../../../产品方案/抖音掩码系统改造执行方案/90天临时方案.html#dcc-followup-flow">90 天端到端交接流程</a> · <a href="DccLead_版本日志.html?v=20261210-semantic-review#version-3-3">版本日志 v3.3</a> · <a href="../%E9%9C%80%E6%B1%82%E8%AF%B4%E6%98%8E/%E6%8A%96%E9%9F%B3%E6%8E%A9%E7%A0%81%E7%95%99%E8%B5%84%E4%B8%8E%E6%80%BB%E9%83%A8DCC%E8%B7%9F%E8%BF%9B_%E9%9C%80%E6%B1%82%E8%AF%B4%E6%98%8E.html?v=20261210-semantic-review#masked90-spec">总部 DCC 功能说明</a></li>
 </ul>
-<p><a href="DccLead_功能说明.html#lead-assignment-manual-update-common" target="_blank" rel="noopener">查看分配策略功能说明 ↗</a> · <a href="../../../DccLead.html?prototypePage=assignment#dcc-prototype" target="_blank" rel="noopener">打开线索分配策略原型 ↗</a> · <a href="../../../DccLead.html?prototypePage=masked-seat-workbench#dcc-prototype" target="_blank" rel="noopener">打开抖音掩码外呼列表 ↗</a></p>
+<p><a href="DccLead_功能说明.html?v=20261210-semantic-review#lead-assignment-manual-update-common" target="_blank" rel="noopener">查看分配策略功能说明 ↗</a> · <a href="../../../DccLead.html?prototypePage=assignment#dcc-prototype" target="_blank" rel="noopener">打开线索分配策略原型 ↗</a> · <a href="../../../DccLead.html?prototypePage=masked-seat-workbench#dcc-prototype" target="_blank" rel="noopener">打开抖音掩码外呼列表 ↗</a></p>
 </details>
 <details class="card flow7-rules" id="FLOW-010-context-detail" data-flow-detail><summary><strong>原有场景依据与范围说明</strong></summary>
   
@@ -782,7 +782,7 @@ Result -->|成功| Ok[返回成功状态]:::main --> Save[(保存总部培育任
   <div class="section-note"><strong>比例计算</strong>　根据当日分配记录实时计算份额。比例配置变更后，按最新配置计算。原流程未列出具体取值的判断条件，以现有配置为准。</div>
   <div class="section-note"><strong>分配优先级</strong>　满足直派条件后，结束分配判断。直派关闭、缺少坐席编号、同日导入明细未匹配、坐席不存在或状态无效时，继续判断初始化线索来源编码是否为 999999。</div>
   <div class="section-note"><strong>待接口核对</strong>　暂以 DCC 收到回流线索的业务日期为准，查询同日导入明细。联调时需核对业务日期和跨日回流的处理口径，以及线索关联键、坐席编号映射和有效状态码。同时核对查询失败与结果写入失败时的处理方式。</div>
-  <p><a href="DccLead_功能说明.html?v=20261111-seat-direct#card-nev-seat-direct" target="_blank" rel="noopener">查看功能说明 ↗</a> · <a href="../../../DccLead.html?prototypePage=nev-seat-direct#dcc-prototype" target="_blank" rel="noopener">打开原型配置 ↗</a></p>
+  <p><a href="DccLead_功能说明.html?v=20261210-semantic-review#card-nev-seat-direct" target="_blank" rel="noopener">查看功能说明 ↗</a> · <a href="../../../DccLead.html?prototypePage=nev-seat-direct#dcc-prototype" target="_blank" rel="noopener">打开原型配置 ↗</a></p>
 </details>
 </div>
 <div class="scene-content" data-scene-content="FLOW-011" hidden>
@@ -849,7 +849,7 @@ Result -->|成功| Ok[返回成功状态]:::main --> Save[(保存总部培育任
 <p><strong>关联回归：</strong><a href="#FLOW-007-overview">AI 策略工作台</a>的更新人、来源展示及发布行为与修改前一致；不新增审核、发布人员记录功能。</p>
 <p><strong>本次范围：</strong>迭代六类已有线索分配规则的人工编辑：意向车系、SmartCode、大项目名、渠道编码、线索状态、意向门店，均为本次明确范围。删除重建、复制继承和历史补标不在本次范围。</p>
 <p><strong>关联核验：</strong>原始建议内容可在详情对照；精确确认关联未变时，研发需比对保存前后同一规则的 <code>recommendationId</code>，不能仅凭蓝色标识判断。该字段不要求新增展示入口。</p>
-<p><strong>实现与证据：</strong>原型以 <code>recommendationId</code> 展示来源，本地存储仅模拟已编辑现有规则的刷新回读。专项逻辑回归已逐类覆盖六个入口的非比例／比例保存、列表及详情回显、连续操作人、原建议关联保留、取消、校验／本地保存失败和刷新回读；生产接口、权限、并发、浏览器视觉和点击仍未验证。<a href="DccLead_功能说明.html#lead-assignment-manual-update-common">查看编辑规则功能说明</a>。</p>
+<p><strong>实现与证据：</strong>原型以 <code>recommendationId</code> 展示来源，本地存储仅模拟已编辑现有规则的刷新回读。专项逻辑回归已逐类覆盖六个入口的非比例／比例保存、列表及详情回显、连续操作人、原建议关联保留、取消、校验／本地保存失败和刷新回读；生产接口、权限、并发、浏览器视觉和点击仍未验证。<a href="DccLead_功能说明.html?v=20261210-semantic-review#lead-assignment-manual-update-common">查看编辑规则功能说明</a>。</p>
 </details>
 </section>
 </div>
@@ -857,7 +857,7 @@ Result -->|成功| Ok[返回成功状态]:::main --> Save[(保存总部培育任
   <section class="card flow7-rules" id="FLOW-014-overview">
     <h2>试驾排程 T+3 回访与改约</h2>
     <p class="lead">联友按原试驾工单判定是否命中 T+3 未重排。总部 DCC 创建或更新对应待办，由坐席联系客户并记录结果。</p>
-    <div class="chips"><a class="chip" href="DccLead_功能说明.html#test-drive-t3-rules">功能规格</a><a class="chip" href="DccLead_版本日志.html#v35-release-R2">v3.5 版本记录</a></div>
+    <div class="chips"><a class="chip" href="DccLead_功能说明.html?v=20261210-semantic-review#test-drive-t3-rules">功能规格</a><a class="chip" href="DccLead_版本日志.html?v=20261210-semantic-review#v35-release-R2">v3.5 版本记录</a></div>
   </section>
   <article class="card" id="FLOW-014-flow"><h2>联友判定与总部承接</h2>
     <div class="mermaid-wrap"><pre class="mermaid">
@@ -881,7 +881,7 @@ flowchart TD
     <p><a href="../../../../产品方案/抖音掩码系统改造执行方案/90天方案_试驾排程系统时序图.html#fulfilment">查看跨系统时序</a></p>
   </section>
 </div>
-<div class="scene-content" data-scene-content="FLOW-013" hidden><section class="card flow7-rules" id="FLOW-013-overview"><h2>场景：运营按手机号人工批量发送短信</h2><p class="lead">AI外呼没有标签或标签不准确时，运营通过手机号批量触达。人工发送复用现有模板及短信记录，不依赖或修改AI标签。</p><div class="chips"><span class="chip">入口：统计报表 → 总部培育报表 → 短信记录</span><span class="chip">同批同模板 · 无参数输入 · 逐号码结果</span></div><div class="release-doc-links"><a href="../../../DccLead.html?prototypePage=sms-records#dcc-prototype" target="_blank" rel="noopener">打开原型 ↗</a><a href="DccLead_功能说明.html#sms-records-manual-batch" target="_blank" rel="noopener">现行功能规格 ↗</a><a href="DccLead_版本日志.html#v35-release-R1" target="_blank" rel="noopener">v3.5版本记录 ↗</a></div></section><article class="card" id="FLOW-013-flow"><h2>人工批量短信完整业务流程</h2><p>图按准备、重复核对、发送、异常处理、记录查询分组；可横向滚动或使用全屏查看。橙色节点标出正式服务接入事项，不表示本地原型已调用真实通道。</p><div class="diagram-wrap"><pre class="mermaid">flowchart TB
+<div class="scene-content" data-scene-content="FLOW-013" hidden><section class="card flow7-rules" id="FLOW-013-overview"><h2>场景：运营按手机号人工批量发送短信</h2><p class="lead">AI外呼没有标签或标签不准确时，运营通过手机号批量触达。人工发送复用现有模板及短信记录，不依赖或修改AI标签。</p><div class="chips"><span class="chip">入口：统计报表 → 总部培育报表 → 短信记录</span><span class="chip">同批同模板 · 无参数输入 · 逐号码结果</span></div><div class="release-doc-links"><a href="../../../DccLead.html?prototypePage=sms-records#dcc-prototype" target="_blank" rel="noopener">打开原型 ↗</a><a href="DccLead_功能说明.html?v=20261210-semantic-review#sms-records-manual-batch" target="_blank" rel="noopener">现行功能规格 ↗</a><a href="DccLead_版本日志.html?v=20261210-semantic-review#v35-release-R1" target="_blank" rel="noopener">v3.5版本记录 ↗</a></div></section><article class="card" id="FLOW-013-flow"><h2>人工批量短信完整业务流程</h2><p>图按准备、重复核对、发送、异常处理、记录查询分组；可横向滚动或使用全屏查看。橙色节点标出正式服务接入事项，不表示本地原型已调用真实通道。</p><div class="diagram-wrap"><pre class="mermaid">flowchart TB
  subgraph OP["一、运营准备批量内容"]
  A["AI外呼未返回标签或标签不准确<br/>运营判断需要人工短信触达"] --> B["进入 短信记录 → 人工批量发送短信"]
  B --> C["粘贴多个手机号<br/>支持换行、空格、中英文逗号或分号"]
@@ -953,7 +953,7 @@ flowchart TD
 <section class="card flow7-rules" id="FLOW-012-overview"><h2>场景：按来源场景、外呼类型和话单条件选择短信规则</h2>
 <p class="lead">运营为不同车系维护短信触达条件。运营先选择现有或智能外呼场景。外呼类型及标签由接口提供，AI外呼结束后在同来源场景内按本次话单字段组合判定。</p>
 <div class="chips"><span class="chip">入口：培育策略 → AI外呼配置 → 短信下发配置</span><span class="chip">场景隔离 · 智能类型接口单选 · 车系选填</span></div>
-<div class="release-doc-links"><a href="../../../DccLead.html?prototypePage=sms-dispatch#dcc-prototype" target="_blank" rel="noopener">打开原型：短信下发配置 ↗</a> <a href="DccLead_功能说明.html#sms-intent-series-rules" target="_blank" rel="noopener">车系条件规则 ↗</a> <a href="DccLead_功能说明.html#sms-intent-series-acceptance" target="_blank" rel="noopener">配置验收 ↗</a> <a href="DccLead_功能点清单.html#v32-feature-R4" target="_blank" rel="noopener">对应功能点 ↗</a> <a href="DccLead_页面交互图.html#interaction-aiwh-14" target="_blank" rel="noopener">新增配置交互 ↗</a> <a href="DccLead_页面交互图.html#interaction-aiwh-15" target="_blank" rel="noopener">编辑配置交互 ↗</a> <a href="DccLead_页面交互图.html#interaction-sms-dispatch-view" target="_blank" rel="noopener">查看配置交互 ↗</a> <a href="DccLead_版本日志.html#v32-release-R4" target="_blank" rel="noopener">V32-R4版本记录 ↗</a> <a href="DccLead_版本日志.html#v32-release-R5" target="_blank" rel="noopener">V32-R5场景及接口联动 ↗</a></div></section>
+<div class="release-doc-links"><a href="../../../DccLead.html?prototypePage=sms-dispatch#dcc-prototype" target="_blank" rel="noopener">打开原型：短信下发配置 ↗</a> <a href="DccLead_功能说明.html?v=20261210-semantic-review#sms-intent-series-rules" target="_blank" rel="noopener">车系条件规则 ↗</a> <a href="DccLead_功能说明.html?v=20261210-semantic-review#sms-intent-series-acceptance" target="_blank" rel="noopener">配置验收 ↗</a> <a href="DccLead_功能点清单.html?v=20261210-semantic-review#v32-feature-R4" target="_blank" rel="noopener">对应功能点 ↗</a> <a href="DccLead_页面交互图.html?v=20261210-semantic-review#interaction-aiwh-14" target="_blank" rel="noopener">新增配置交互 ↗</a> <a href="DccLead_页面交互图.html?v=20261210-semantic-review#interaction-aiwh-15" target="_blank" rel="noopener">编辑配置交互 ↗</a> <a href="DccLead_页面交互图.html?v=20261210-semantic-review#interaction-sms-dispatch-view" target="_blank" rel="noopener">查看配置交互 ↗</a> <a href="DccLead_版本日志.html?v=20261210-semantic-review#v32-release-R4" target="_blank" rel="noopener">V32-R4版本记录 ↗</a> <a href="DccLead_版本日志.html?v=20261210-semantic-review#v32-release-R5" target="_blank" rel="noopener">V32-R5场景及接口联动 ↗</a></div></section>
 <article class="card" id="FLOW-012-flow"><h2>处理流程</h2><div class="diagram-wrap"><pre class="mermaid">flowchart TB
  A["运营新增或编辑短信配置"] --> B{"选择适用场景"}
  B -->|现有场景| C["按原来源选择外呼类型<br/>支持多选及原标签条件"]

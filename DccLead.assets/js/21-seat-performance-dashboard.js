@@ -150,7 +150,7 @@ const sdReportTabMeta = {
     intro: '按日期、时段及 11 项筛选维度查看员工执行数据，任务、话单与有效接通实时计算，后端转化为 T+1 数据。点击右上角「📋 看板指标说明」可查阅员工维度手册。',
     modalTitle: '坐席业务看板 · 员工维度看板指标说明手册',
     modalSub: '包含新增任务、继续跟进任务、过程指标（首触/通话/分层）及后端转化（T+1）完整字段定义与对账关系',
-    docFile: 'DccLead.assets/docs/专题资料/DccLead_员工维度看板指标说明.html'
+    docFile: 'DccLead.assets/docs/专题资料/DccLead_员工维度看板指标说明.html?v=20261210-nev330-metrics'
   }
 };
 

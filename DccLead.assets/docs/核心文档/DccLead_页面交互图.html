@@ -805,7 +805,7 @@
     <button data-op="pyrw-03">侧栏三Tab切换</button>
     <span class="section-divider">坐席工作台优化（v1.7）</span>
     <button data-op="pyrw-04">外呼列表高亮置顶</button>
-    <button data-op="pyrw-05">跟进视图一屏提交</button>
+    <button data-op="pyrw-05">跟进视图固定操作栏</button>
     <span class="section-divider">关键行为强提醒（v2.2）</span>
     <button data-op="pyrw-06">强提醒卡片展示</button>
     <span class="section-divider">试驾排程任务（v2.4）</span>
@@ -1747,9 +1747,9 @@ flowchart TD
   </pre>
 </div>
 
-<!-- 跟进视图一屏提交 -->
-<div class="chart-card" data-page="pyrw" data-op="pyrw-05">
-  <h2><span class="card-index">05</span>跟进视图一屏提交<span class="page-badge">培育任务 · 坐席工作台</span></h2>
+<!-- 跟进视图固定操作栏 -->
+<div id="interaction-workbench-submit" class="chart-card" data-page="pyrw" data-op="pyrw-05">
+  <h2><span class="card-index">05</span>跟进视图固定操作栏<span class="page-badge">培育任务 · 坐席工作台</span></h2>
   <div class="param-box">
     <strong>接口入参（根据交互推导）：</strong>线索ID(leadId), 跟进表单字段{跟进结果/跟进描述/备注等}<br>
     <strong>接口出参（根据交互推导）：</strong>提醒Banner文案(bannerText，前端按动态姓名拼接), 跟进提交结果(success)【待确认：接口地址】
@@ -1761,13 +1761,13 @@ flowchart TD
   A3 --> D1{"命中关键行为提醒?"}
   D1 -->|是| A4["展示提醒Banner（如'【张三】命中同店再次留资，请优先跟进'）"]
   D1 -->|否| A5["不展示Banner"]
-  A4 --> A6["填写跟进表单（删除时间轴/AI话术/跟进摘要冗余块）"]
+  A4 --> A6["填写原跟进表单，预评摘要压缩、辅助信息可折叠"]
   A5 --> A6
-  A6 --> A7["表单上提200px，无需翻页"]
-  A7 --> A8["一屏提交跟进"]
+  A6 --> A7["长表单独立滚动，底部原操作按钮保持可见"]
+  A7 --> A8["固定操作栏提交，沿用原校验和业务流程"]
   A8 --> D2{"提交成功?"}
   D2 -->|是| A9["Toast成功，刷新列表"]
-  D2 -->|否| A10["Toast失败，保留填写内容"]
+  D2 -->|否| A10["字段错误就近显示并定位；保留填写内容"]
   </pre>
 </div>
 
@@ -1778,7 +1778,7 @@ flowchart TD
     <strong>接口入参（根据交互推导）：</strong>任务列表字段：标签(tag = 关键提醒), 是否试驾任务(isDriveTask), 命中原因列表(reasons[]：留资类=同店再次留资 T 时间窗 / N 频次；私域类=CDP / 企微高频互动), 说明文案(message), 原因产生时间(reasonTime)【待确认：接口地址】<br>
     <strong>接口出参（根据交互推导）：</strong>强提醒区块（红色主标签 + 紫色副标签组 + 说明文案）；私域类原因按「私域标签时效」（1～10 天，默认 3 天）过滤后返回
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-2" target="_blank" rel="noopener">v2.2 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-2" target="_blank" rel="noopener">v2.2 ↗</a></div><pre class="mermaid">
 flowchart TD
   A1["进入培育任务列表"] --> A2["逐个渲染任务卡片"]
   A2 --> D1{"tag = 关键提醒 且 非试驾任务?"}
@@ -1807,7 +1807,7 @@ flowchart TD
     <strong>接口入参（根据交互推导）：</strong>任务类型(taskType: testDrive), 坐席帐号(agentAccount), 日期范围(dateRange), 处理状态(handleStatus)<br>
     <strong>接口出参（根据交互推导）：</strong>试驾排程任务列表[{任务编码(taskCode), 预约单号(bookingNo), 试驾排程编码(scheduleCode), 预约车系(series), 预约时段(timeSlot), 专营店(dealer), 履约状态(driveStatus), 取消发起方(cancelParty), 取消原因(cancelReason), 回访工单编码(callbackCode)}], 分页(page, pageSize, total)【待确认：接口地址】
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-4" target="_blank" rel="noopener">v2.4 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-4" target="_blank" rel="noopener">v2.4 ↗</a></div><pre class="mermaid">
 flowchart TD
   A1["外呼列表点击「试驾排程」页签"] --> A2["加载试驾排程专属任务队列"]
   A2 --> D1{"接口返回成功?"}
@@ -1826,7 +1826,7 @@ flowchart TD
     <strong>接口入参（根据交互推导）：</strong>回访工单编码(callbackCode), 决策(decision: 重新排程/保持观察/战败归档), 新门店(newDealer), 新时段(newTimeSlot), 流失归因(churnReason), 回访纪要(notes)<br>
     <strong>接口出参（根据交互推导）：</strong>提交结果(success), 新排程编码(scheduleCode), 提示信息(msg)
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-4" target="_blank" rel="noopener">v2.4 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-4" target="_blank" rel="noopener">v2.4 ↗</a></div><pre class="mermaid">
 flowchart TD
   A1["查看履约异常事实卡片与流失归因排查"] --> D1{"选择核心决策?"}
   D1 -->|二次激活·同意重新排程| A2["展开新门店/时段录入并提交"]
@@ -1852,7 +1852,7 @@ flowchart TD
     <strong>接口入参（根据交互推导）：</strong>线索详情数据（leadInfo.initScore / task.initScore），渲染层统一使用「初始预评分」标准描述（与总部培育报表同字段 initScore）【待确认：评分生成口径与兜底策略】<br>
     <strong>接口出参（根据交互推导）：</strong>线索详情分组字段：常规任务「来源与意向信息」11 项（默认展开）、试驾任务「线索与意向信息」19 项，均含初始预评分位（紧随首次意向级别）
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-6" target="_blank" rel="noopener">v2.6 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-6" target="_blank" rel="noopener">v2.6 ↗</a></div><pre class="mermaid">
 flowchart TD
   A1["打开线索详情侧栏"] --> D1{"任务类型?"}
   D1 -->|"试驾排程任务"| A2["展开线索与意向信息分组（19 项，默认展开试驾信息组）"]
@@ -1874,7 +1874,7 @@ flowchart TD
     <strong>接口入参（根据交互推导）：</strong>任务字段（isDriveTask, leadSource / task.leadSource）【待确认：接口地址】<br>
     <strong>接口出参（根据交互推导）：</strong>中栏顶部横幅（标题「试驾来源渠道」+ 红色主标签「AI外呼排程」+「10 秒后自动隐藏」倒计时按键）
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-6" target="_blank" rel="noopener">v2.6 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-6" target="_blank" rel="noopener">v2.6 ↗</a></div><pre class="mermaid">
 flowchart TD
   A1["打开试驾排程工单"] --> D1{"isDriveTask 且线索来源为 AI外呼排程?"}
   D1 -->|"否"| A2["不渲染横幅"]
@@ -1905,7 +1905,7 @@ flowchart TD
   H --> I["查看原试驾工单与回访记录"]
   </pre>
   <p>门店已重排时保留提交入口，继续走同店或换店路径。</p>
-  <div class="release-doc-links"><a href="DccLead_功能说明.html#test-drive-t3-rules">功能规格</a> · <a href="DccLead_版本日志.html#v35-release-R2">v3.5 版本记录</a> · <a href="../../../DccLead.html?standalone=1&amp;prototypePage=test-drive-t3#dcc-prototype">打开原型</a></div>
+  <div class="release-doc-links"><a href="DccLead_功能说明.html?v=20261210-nev330#test-drive-t3-rules">功能规格</a> · <a href="DccLead_版本日志.html?v=20261210-nev330#v35-release-R2">v3.5 版本记录</a> · <a href="../../../DccLead.html?standalone=1&amp;prototypePage=test-drive-t3#dcc-prototype">打开原型</a></div>
 </div>
 
 <!-- ===== 外呼工具栏（v2.7） ===== -->
@@ -1916,7 +1916,7 @@ flowchart TD
     <strong>接口入参（根据交互推导）：</strong>工具标识(provider：vcp＝联友 VCP / tianrun＝天润外呼), 当前通话状态(callState)【待确认：接口地址-外呼工具切换，影响登录态与连接态；本期仅原型演示，不接真实 SDK】<br>
     <strong>接口出参（根据交互推导）：</strong>当前工具(activeProvider), 登录态(loggedIn), 连接态(connectionState), 提示文案(Toast「联友 VCP / 天润外呼 已登录，已退出其他外呼工具」)
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-7" target="_blank" rel="noopener">v2.7 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-7" target="_blank" rel="noopener">v2.7 ↗</a></div><pre class="mermaid">
 flowchart TD
   A1["培育任务标题卡片下方独立展示外呼工具栏"] --> A2["当前工具：联友 VCP / 天润外呼（同一时刻仅一个激活）"]
   A2 --> A3["点击工具栏「切换」展开外呼工具菜单"]
@@ -1940,7 +1940,7 @@ flowchart TD
     <strong>接口入参（根据交互推导）：</strong>外呼工具(provider，由租户管理员配置), 登录状态(loginStatus：idle 置闲 / busy 置忙), 工作模式(workMode：preview 预览外呼 / predictive 预测外呼)<br>
     <strong>接口出参（根据交互推导）：</strong>登录结果(success), 登录态(loggedIn), 连接态(connectionState＝ready), 提示文案(Toast「请选择工作模式」/「…登录成功」)【待确认：接口地址-座席登录】
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-7" target="_blank" rel="noopener">v2.7 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-7" target="_blank" rel="noopener">v2.7 ↗</a></div><pre class="mermaid">
 flowchart TD
   A1["点击「登录联友 VCP / 登录天润外呼」"] --> A2["弹出「座席登录」弹窗，展示外呼工具与「由租户管理员配置」说明"]
   A2 --> A3["选择登录状态：置闲 / 置忙（默认置闲）"]
@@ -1964,7 +1964,7 @@ flowchart TD
     <strong>接口入参（根据交互推导）：</strong>操作(action：open-login-modal / submit-login / open-dial-modal / submit-dial / pause / dial / answer / hangup / logout), 外拨号码(phone，取当前任务联系人号码，只读)【待确认：接口地址-外呼与挂机；本期仅原型演示，不产生真实通话记录或外呼任务】<br>
     <strong>接口出参（根据交互推导）：</strong>登录态(loggedIn), 通话态(callState：idle / calling), 连接态(connectionState：ready / disconnected), 状态标签与提示文案(Toast「正在拨打…」/「通话已结束」/「天润外呼已退出登录」)
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-7" target="_blank" rel="noopener">v2.7 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-7" target="_blank" rel="noopener">v2.7 ↗</a></div><pre class="mermaid">
 flowchart TD
   A1["工具栏初始态：未登录（仅展示登录按钮）"] --> A2["登录成功后进入「已登录」"]
   A2 --> D1{"天润外呼且观察会话已失效?"}
@@ -2020,24 +2020,24 @@ flowchart TD
 
 <div id="interaction-masked90" class="chart-card" data-page="pyrw" data-op="masked90">
 <h2>抖音掩码留资跟进<span class="page-badge">总部 DCC</span></h2>
-<div class="param-box">核对接单分流、坐席回访和 AI 转人工在原型中的入口。各页面均使用本地演示数据。</div>
+<div id="interaction-masked-monitor"><h3>掩码留资监控</h3><p>入口为“培育任务 → 掩码留资监控”，默认人工任务统计，并提供接单异常。它与“任务分配”独立，监控中不重复提供新／旧／逾期分配页签。人工统计显示待分配、待跟进、可拨、完成及退回小计；主管可配置总部预警阈值，按坐席与预警类型查看清单，并从任务详情或坐席下钻回查。 首跟从派单与虚拟号可拨两者较晚时间起算，只累计演示班次09:00–18:00，正式环境以实际排班为准。首跟提醒默认30分钟、首跟超时默认120分钟、长时间未跟进默认1440分钟；阈值须为1–525600的整数分钟，首跟超时必须大于提醒时间。未约下次回访时按最近跟进与空闲阈值预警，已约回访按约定时间判断逾期。预警类型包括待首跟提醒、首跟超时、回访逾期、长时间未跟进和取号异常。</p><p>与任务分配入口区分；统计及预警查看后回到原筛选，转派与取号操作按原角色权限和业务状态处理。</p><a href="DccLead_%E5%8A%9F%E8%83%BD%E8%AF%B4%E6%98%8E.html?v=20261210-nev330#masked90-monitoring">功能规格与验收</a></div><div class="param-box">核对接单分流、坐席回访和 AI 转人工在原型中的入口。各页面均使用本地演示数据。</div>
 <pre class="mermaid">flowchart TD
- A["主管任务分配：查看接单及分流结果"] --> B["派给坐席后进入待跟进任务"]
- B --> C["坐席工作台：选择任务"]
- C --> D{"是否仍在可拨期限内？"}
- D -->|否| E["显示禁拨提示"]
- D -->|是| F["预览外拨或预测队列；填写回访结果"]
- F --> G{"本次回访处理"}
- G -->|两类线索下发且未填手机号| W["保存回访及意向，等待明文20分钟；暂停拨打与重复提交"]
- W --> R{"窗口内收到可信有效且关联本提交的号码？"}
- R -->|是| Send["正式下发，成功回执后才完成任务"]
- R -->|到期无有效回传| Available{"原坐席可承接？"}
- Available -->|是| Resume["保留原坐席，恢复当日跟进；提示20分钟内未取得有效手机号"]
- Available -->|否| Supervisor["保留原归属，待组长在待跟进列表转派"]
- G -->|已填号码| Candidate["密文比对通过保存候选；按原规则等待及择号"]
- G -->|其他回访| Other["按现有回访、退回及转派规则处理"]
- H["AI外呼任务明细：接收结束话单及标签"] --> I["人工任务明细：按原线索查询待分配工单"]
- I --> J["人工工单：回查AI录音、来源话单及核验记录"]
+ A["主管任务分配：查看接单及分流结果"] --&gt; B["派给坐席后进入待跟进任务"]
+ B --&gt; C["坐席工作台：选择任务"]
+ C --&gt; D{"是否仍在可拨期限内？"}
+ D --&gt;|否| E["显示禁拨提示"]
+ D --&gt;|是| F["预览外拨或预测队列；填写回访结果"]
+ F --&gt; G{"本次回访处理"}
+ G --&gt;|两类线索下发且未填手机号| W["保存回访及意向，等待明文20分钟；暂停拨打与重复提交"]
+ W --&gt; R{"窗口内收到可信有效且关联本提交的号码？"}
+ R --&gt;|是| Send["正式下发，成功回执后才完成任务"]
+ R --&gt;|到期无有效回传| Available{"原坐席可承接？"}
+ Available --&gt;|是| Resume["保留原坐席，恢复当日跟进；提示20分钟内未取得有效手机号"]
+ Available --&gt;|否| Supervisor["保留原归属，待组长在待跟进列表转派"]
+ G --&gt;|已填号码| Candidate["密文比对通过保存候选；按原规则等待及择号"]
+ G --&gt;|其他回访| Other["按现有回访、退回及转派规则处理"]
+ H["AI外呼任务明细：接收结束话单及标签"] --&gt; I["人工任务明细：按原线索查询待分配工单"]
+ I --&gt; J["人工工单：回查AI录音、来源话单及核验记录"]
 </pre><details class="interaction-notes"><summary>按页面走查与原型入口</summary><ol>
 <li><a href="../../../DccLead.html?standalone=1&amp;prototypePage=masked-lead-intake#dcc-prototype" target="_blank" rel="noopener">主管任务分配</a>。查看接单状态及分流结果。手工派给坐席后查看待跟进和人工任务统计。</li>
 <li><a href="../../../DccLead.html?standalone=1&amp;prototypePage=masked-seat-workbench#dcc-prototype" target="_blank" rel="noopener">坐席工作台</a>。选择任务并发起预览外拨，或加入预测队列模拟出队与转接。到期时查看禁拨提示。回访可提交候选核验，也可记录原因后退回并等待接收确认。试驾线索或意向线索下发留空手机号提交后，查看“等待明文手机号”状态卡；模拟20分钟到期后确认恢复原坐席表单。模拟原坐席无法承接并到期，再到主管待跟进列表转派。</li>
@@ -2051,24 +2051,35 @@ flowchart TD
 </ol>
 <h3>按页面走查</h3>
 <ol>
-<li id="masked90-walk-routing"><strong>线索分配规则</strong>　逐个切换六种分配规则。核对筛选、新增、编辑、查看、导入模板及导出的「适用线索」。 <a href="../../../DccLead.html?standalone=1&amp;prototypePage=assignment#dcc-prototype">打开原型</a> · <a href="DccLead_功能说明.html#masked90-page-routing">规格与验收</a></li>
-<li id="masked90-walk-ratio"><strong>分配比例配置</strong>　从分配比例配置查看模板，返回规则选择引用模板或直接填写比例。 <a href="../../../DccLead.html?standalone=1&amp;prototypePage=assignment#dcc-prototype">打开原型</a> · <a href="DccLead_功能说明.html#masked90-page-ratio">规格与验收</a></li>
-<li id="masked90-walk-intake"><strong>接单详情与接单异常</strong>　从接单详情核对分配结果。返回列表后切到「接单异常」。 <a href="../../../DccLead.html?standalone=1&amp;prototypePage=masked-lead-intake&amp;maskedLead=DY-HQ-DEMO-003#dcc-prototype">打开原型</a> · <a href="DccLead_功能说明.html#masked90-page-intake">规格与验收</a></li>
-<li id="masked90-walk-redial"><strong>外呼重推配置</strong>　进入 AI外呼配置后切换「外呼重推配置」并新增规则。 <a href="../../../DccLead.html?standalone=1&amp;prototypePage=call-status#dcc-prototype">打开原型</a> · <a href="DccLead_功能说明.html#masked90-page-redial">规格与验收</a></li>
-<li id="masked90-walk-assignment"><strong>新任务分配／旧任务分配／逾期任务分配</strong>　依次切换新任务分配、旧任务分配和逾期任务分配。 <a href="../../../DccLead.html?standalone=1&amp;prototypePage=masked-lead-intake#dcc-prototype">打开原型</a> · <a href="DccLead_功能说明.html#masked90-page-assignment">规格与验收</a></li>
-<li id="masked90-walk-pending"><strong>待跟进与转派</strong>　在任一分配页签将任务状态筛为「待跟进」。按当前分类或全部分类查找任务，选择符合条件的任务进行转派。 <a href="../../../DccLead.html?standalone=1&amp;prototypePage=masked-lead-intake#dcc-prototype">打开原型</a> · <a href="DccLead_功能说明.html#masked90-page-pending">规格与验收</a></li>
-<li id="masked90-walk-manual-stats"><strong>人工任务统计／总部预警配置／预警清单／坐席效率</strong>　切换人工任务统计，查看总部预警配置、预警清单和坐席效率，并检查下钻与返回。 <a href="../../../DccLead.html?standalone=1&amp;prototypePage=masked-lead-intake#dcc-prototype">打开原型</a> · <a href="DccLead_功能说明.html#masked90-page-manual-stats">规格与验收</a></li>
-<li id="masked90-walk-my-tasks"><strong>我的任务 · 掩码外呼工作台</strong>　切换掩码队列，选择任务后使用预览或预测外呼。 <a href="../../../DccLead.html?standalone=1&amp;prototypePage=masked-seat-workbench#dcc-prototype">打开原型</a> · <a href="DccLead_功能说明.html#masked90-page-my-tasks">规格与验收</a></li>
-<li id="masked90-walk-visit"><strong>回访提交／线索详情／回访记录</strong>　从工作台填写回访，查看线索详情与回访记录。分别检查候选核验和无号码退回。 <a href="../../../DccLead.html?standalone=1&amp;prototypePage=masked-seat-workbench#dcc-prototype">打开原型</a> · <a href="DccLead_功能说明.html#masked90-page-visit">规格与验收</a></li>
-<li id="masked90-walk-manual-list"><strong>人工外呼任务明细</strong>　使用任务编码或原线索筛选，切换业务来源核对导出。 <a href="../../../DccLead.html?standalone=1&amp;prototypePage=masked-manual-report#dcc-prototype">打开原型</a> · <a href="DccLead_功能说明.html#masked90-page-manual-list">规格与验收</a></li>
-<li id="masked90-walk-manual-detail"><strong>人工外呼任务详情</strong>　打开 DCC-DY-DEMO-023 查看逐次回访，返回后检查筛选。跨线用样例 DY-HQ-DEMO-022。 <a href="../../../DccLead.html?standalone=1&amp;prototypePage=masked-manual-report#dcc-prototype">打开原型</a> · <a href="DccLead_功能说明.html#masked90-page-manual-detail">规格与验收</a></li>
-<li id="masked90-walk-ai-list"><strong>AI外呼任务明细</strong>　查询掩码来源。选择核验状态并分页，打开一个工单。 <a href="../../../DccLead.html?standalone=1&amp;prototypePage=masked-ai-report#dcc-prototype">打开原型</a> · <a href="DccLead_功能说明.html#masked90-page-ai-list">规格与验收</a></li>
-<li id="masked90-walk-ai-detail"><strong>AI外呼任务详情</strong>　打开 DCC-DY-AI-002 查接单回执，打开 DCC-DY-AI-022 验证结束标签转人工。 <a href="../../../DccLead.html?standalone=1&amp;prototypePage=masked-ai-report#dcc-prototype">打开原型</a> · <a href="DccLead_功能说明.html#masked90-page-ai-detail">规格与验收</a></li>
-<li id="masked90-walk-ai-daily"><strong>AI渠道质量日报／异常情况日报</strong>　选择抖音掩码留资，查询质量日报，再切到异常情况日报。 <a href="../../../DccLead.html?standalone=1&amp;prototypePage=masked-ai-quality#dcc-prototype">打开原型</a> · <a href="DccLead_功能说明.html#masked90-page-ai-daily">规格与验收</a></li>
-<li id="masked90-walk-ai-exceptions"><strong>异常情况明细清单</strong>　设置掩码来源并查询，切换异常情况明细清单，按任务编码下钻后返回。 <a href="../../../DccLead.html?standalone=1&amp;prototypePage=masked-ai-quality#dcc-prototype">打开原型</a> · <a href="DccLead_功能说明.html#masked90-page-ai-exceptions">规格与验收</a></li>
-<li id="masked90-walk-ai-stats"><strong>AI任务统计</strong>　切到 AI任务统计，按日期和 R 渠道查询并查看空结果。 <a href="../../../DccLead.html?standalone=1&amp;prototypePage=masked-ai-quality#dcc-prototype">打开原型</a> · <a href="DccLead_功能说明.html#masked90-page-ai-stats">规格与验收</a></li>
+<li id="masked90-walk-routing"><strong>线索分配规则</strong>　逐个切换六种分配规则。核对筛选、新增、编辑、查看、导入模板及导出的「适用线索」。 <a href="../../../DccLead.html?standalone=1&amp;prototypePage=assignment#dcc-prototype">打开原型</a> · <a href="../%E9%9C%80%E6%B1%82%E8%AF%B4%E6%98%8E/%E6%8A%96%E9%9F%B3%E6%8E%A9%E7%A0%81%E7%95%99%E8%B5%84%E4%B8%8E%E6%80%BB%E9%83%A8DCC%E8%B7%9F%E8%BF%9B_%E9%9C%80%E6%B1%82%E8%AF%B4%E6%98%8E.html?v=20261210-nev330#masked90-page-routing">规格与验收</a></li>
+<li id="masked90-walk-ratio"><strong>分配比例配置</strong>　从分配比例配置查看模板，返回规则选择引用模板或直接填写比例。 <a href="../../../DccLead.html?standalone=1&amp;prototypePage=assignment#dcc-prototype">打开原型</a> · <a href="../%E9%9C%80%E6%B1%82%E8%AF%B4%E6%98%8E/%E6%8A%96%E9%9F%B3%E6%8E%A9%E7%A0%81%E7%95%99%E8%B5%84%E4%B8%8E%E6%80%BB%E9%83%A8DCC%E8%B7%9F%E8%BF%9B_%E9%9C%80%E6%B1%82%E8%AF%B4%E6%98%8E.html?v=20261210-nev330#masked90-page-ratio">规格与验收</a></li>
+<li id="masked90-walk-intake"><strong>接单详情与接单异常</strong>　从接单详情核对分配结果。返回列表后切到「接单异常」。 <a href="../../../DccLead.html?standalone=1&amp;prototypePage=masked-lead-intake&amp;maskedLead=DY-HQ-DEMO-003#dcc-prototype">打开原型</a> · <a href="../%E9%9C%80%E6%B1%82%E8%AF%B4%E6%98%8E/%E6%8A%96%E9%9F%B3%E6%8E%A9%E7%A0%81%E7%95%99%E8%B5%84%E4%B8%8E%E6%80%BB%E9%83%A8DCC%E8%B7%9F%E8%BF%9B_%E9%9C%80%E6%B1%82%E8%AF%B4%E6%98%8E.html?v=20261210-nev330#masked90-page-intake">规格与验收</a></li>
+<li id="masked90-walk-redial"><strong>外呼重推配置</strong>　进入 AI外呼配置后切换「外呼重推配置」并新增规则。 <a href="../../../DccLead.html?standalone=1&amp;prototypePage=call-status#dcc-prototype">打开原型</a> · <a href="../%E9%9C%80%E6%B1%82%E8%AF%B4%E6%98%8E/%E6%8A%96%E9%9F%B3%E6%8E%A9%E7%A0%81%E7%95%99%E8%B5%84%E4%B8%8E%E6%80%BB%E9%83%A8DCC%E8%B7%9F%E8%BF%9B_%E9%9C%80%E6%B1%82%E8%AF%B4%E6%98%8E.html?v=20261210-nev330#masked90-page-redial">规格与验收</a></li>
+<li id="masked90-walk-assignment"><strong>新任务分配／旧任务分配／逾期任务分配</strong>　依次切换新任务分配、旧任务分配和逾期任务分配。 <a href="../../../DccLead.html?standalone=1&amp;prototypePage=masked-lead-intake#dcc-prototype">打开原型</a> · <a href="../%E9%9C%80%E6%B1%82%E8%AF%B4%E6%98%8E/%E6%8A%96%E9%9F%B3%E6%8E%A9%E7%A0%81%E7%95%99%E8%B5%84%E4%B8%8E%E6%80%BB%E9%83%A8DCC%E8%B7%9F%E8%BF%9B_%E9%9C%80%E6%B1%82%E8%AF%B4%E6%98%8E.html?v=20261210-nev330#masked90-page-assignment">规格与验收</a></li>
+<li id="masked90-walk-pending"><strong>待跟进与转派</strong>　在旧任务或逾期任务中筛选，单条转派或勾选当前页可转派任务后批量转派；已首跟本身不拦截。 <a href="../../../DccLead.html?standalone=1&amp;prototypePage=masked-lead-intake#dcc-prototype">打开原型</a> · <a href="../%E9%9C%80%E6%B1%82%E8%AF%B4%E6%98%8E/%E6%8A%96%E9%9F%B3%E6%8E%A9%E7%A0%81%E7%95%99%E8%B5%84%E4%B8%8E%E6%80%BB%E9%83%A8DCC%E8%B7%9F%E8%BF%9B_%E9%9C%80%E6%B1%82%E8%AF%B4%E6%98%8E.html?v=20261210-nev330#masked90-page-pending">规格与验收</a></li>
+<li id="masked90-walk-manual-stats"><strong>人工任务统计／总部预警配置／预警清单／坐席效率</strong>　从培育任务顶部进入“掩码留资监控”，查看人工任务统计，查看总部预警配置、预警清单和坐席效率，并检查下钻与返回。 <a href="../../../DccLead.html?standalone=1&amp;prototypePage=masked-lead-monitor">打开原型</a> · <a href="../%E9%9C%80%E6%B1%82%E8%AF%B4%E6%98%8E/%E6%8A%96%E9%9F%B3%E6%8E%A9%E7%A0%81%E7%95%99%E8%B5%84%E4%B8%8E%E6%80%BB%E9%83%A8DCC%E8%B7%9F%E8%BF%9B_%E9%9C%80%E6%B1%82%E8%AF%B4%E6%98%8E.html?v=20261210-nev330#masked90-page-manual-stats">规格与验收</a></li>
+<li id="masked90-walk-my-tasks"><strong>我的任务 · 掩码外呼工作台</strong>　切换掩码队列，选择任务后使用预览或预测外呼。 <a href="../../../DccLead.html?standalone=1&amp;prototypePage=masked-seat-workbench#dcc-prototype">打开原型</a> · <a href="../%E9%9C%80%E6%B1%82%E8%AF%B4%E6%98%8E/%E6%8A%96%E9%9F%B3%E6%8E%A9%E7%A0%81%E7%95%99%E8%B5%84%E4%B8%8E%E6%80%BB%E9%83%A8DCC%E8%B7%9F%E8%BF%9B_%E9%9C%80%E6%B1%82%E8%AF%B4%E6%98%8E.html?v=20261210-nev330#masked90-page-my-tasks">规格与验收</a></li>
+<li id="masked90-walk-visit"><strong>回访提交／线索详情／回访记录</strong>　从工作台填写回访，查看线索详情与回访记录。分别检查候选核验和无号码退回。 <a href="../../../DccLead.html?standalone=1&amp;prototypePage=masked-seat-workbench#dcc-prototype">打开原型</a> · <a href="../%E9%9C%80%E6%B1%82%E8%AF%B4%E6%98%8E/%E6%8A%96%E9%9F%B3%E6%8E%A9%E7%A0%81%E7%95%99%E8%B5%84%E4%B8%8E%E6%80%BB%E9%83%A8DCC%E8%B7%9F%E8%BF%9B_%E9%9C%80%E6%B1%82%E8%AF%B4%E6%98%8E.html?v=20261210-nev330#masked90-page-visit">规格与验收</a></li>
+<li id="masked90-walk-manual-list"><strong>人工外呼任务明细</strong>　使用任务编码或原线索筛选，切换业务来源核对导出。 <a href="../../../DccLead.html?standalone=1&amp;prototypePage=masked-manual-report#dcc-prototype">打开原型</a> · <a href="../%E9%9C%80%E6%B1%82%E8%AF%B4%E6%98%8E/%E6%8A%96%E9%9F%B3%E6%8E%A9%E7%A0%81%E7%95%99%E8%B5%84%E4%B8%8E%E6%80%BB%E9%83%A8DCC%E8%B7%9F%E8%BF%9B_%E9%9C%80%E6%B1%82%E8%AF%B4%E6%98%8E.html?v=20261210-nev330#masked90-page-manual-list">规格与验收</a></li>
+<li id="masked90-walk-manual-detail"><strong>人工外呼任务详情</strong>　打开 DCC-DY-DEMO-023 查看逐次回访，返回后检查筛选。跨线用样例 DY-HQ-DEMO-022。 <a href="../../../DccLead.html?standalone=1&amp;prototypePage=masked-manual-report#dcc-prototype">打开原型</a> · <a href="../%E9%9C%80%E6%B1%82%E8%AF%B4%E6%98%8E/%E6%8A%96%E9%9F%B3%E6%8E%A9%E7%A0%81%E7%95%99%E8%B5%84%E4%B8%8E%E6%80%BB%E9%83%A8DCC%E8%B7%9F%E8%BF%9B_%E9%9C%80%E6%B1%82%E8%AF%B4%E6%98%8E.html?v=20261210-nev330#masked90-page-manual-detail">规格与验收</a></li>
+<li id="masked90-walk-ai-list"><strong>AI外呼任务明细</strong>　查询掩码来源。选择核验状态并分页，打开一个工单。 <a href="../../../DccLead.html?standalone=1&amp;prototypePage=masked-ai-report#dcc-prototype">打开原型</a> · <a href="../%E9%9C%80%E6%B1%82%E8%AF%B4%E6%98%8E/%E6%8A%96%E9%9F%B3%E6%8E%A9%E7%A0%81%E7%95%99%E8%B5%84%E4%B8%8E%E6%80%BB%E9%83%A8DCC%E8%B7%9F%E8%BF%9B_%E9%9C%80%E6%B1%82%E8%AF%B4%E6%98%8E.html?v=20261210-nev330#masked90-page-ai-list">规格与验收</a></li>
+<li id="masked90-walk-ai-detail"><strong>AI外呼任务详情</strong>　打开 DCC-DY-AI-002 查接单回执，打开 DCC-DY-AI-022 验证结束标签转人工。 <a href="../../../DccLead.html?standalone=1&amp;prototypePage=masked-ai-report#dcc-prototype">打开原型</a> · <a href="../%E9%9C%80%E6%B1%82%E8%AF%B4%E6%98%8E/%E6%8A%96%E9%9F%B3%E6%8E%A9%E7%A0%81%E7%95%99%E8%B5%84%E4%B8%8E%E6%80%BB%E9%83%A8DCC%E8%B7%9F%E8%BF%9B_%E9%9C%80%E6%B1%82%E8%AF%B4%E6%98%8E.html?v=20261210-nev330#masked90-page-ai-detail">规格与验收</a></li>
+<li id="masked90-walk-ai-daily"><strong>AI渠道质量日报／异常情况日报</strong>　选择抖音掩码留资，查询质量日报，再切到异常情况日报。 <a href="../../../DccLead.html?standalone=1&amp;prototypePage=masked-ai-quality#dcc-prototype">打开原型</a> · <a href="../%E9%9C%80%E6%B1%82%E8%AF%B4%E6%98%8E/%E6%8A%96%E9%9F%B3%E6%8E%A9%E7%A0%81%E7%95%99%E8%B5%84%E4%B8%8E%E6%80%BB%E9%83%A8DCC%E8%B7%9F%E8%BF%9B_%E9%9C%80%E6%B1%82%E8%AF%B4%E6%98%8E.html?v=20261210-nev330#masked90-page-ai-daily">规格与验收</a></li>
+<li id="masked90-walk-ai-exceptions"><strong>异常情况明细清单</strong>　设置掩码来源并查询，切换异常情况明细清单，按任务编码下钻后返回。 <a href="../../../DccLead.html?standalone=1&amp;prototypePage=masked-ai-quality#dcc-prototype">打开原型</a> · <a href="../%E9%9C%80%E6%B1%82%E8%AF%B4%E6%98%8E/%E6%8A%96%E9%9F%B3%E6%8E%A9%E7%A0%81%E7%95%99%E8%B5%84%E4%B8%8E%E6%80%BB%E9%83%A8DCC%E8%B7%9F%E8%BF%9B_%E9%9C%80%E6%B1%82%E8%AF%B4%E6%98%8E.html?v=20261210-nev330#masked90-page-ai-exceptions">规格与验收</a></li>
+<li id="masked90-walk-ai-stats"><strong>AI任务统计</strong>　切到 AI任务统计，按日期和 R 渠道查询并查看空结果。 <a href="../../../DccLead.html?standalone=1&amp;prototypePage=masked-ai-quality#dcc-prototype">打开原型</a> · <a href="../%E9%9C%80%E6%B1%82%E8%AF%B4%E6%98%8E/%E6%8A%96%E9%9F%B3%E6%8E%A9%E7%A0%81%E7%95%99%E8%B5%84%E4%B8%8E%E6%80%BB%E9%83%A8DCC%E8%B7%9F%E8%BF%9B_%E9%9C%80%E6%B1%82%E8%AF%B4%E6%98%8E.html?v=20261210-nev330#masked90-page-ai-stats">规格与验收</a></li>
 </ol>
-<p><a href="DccLead_版本日志.html#version-3-3">版本日志 v3.3</a> · <a href="DccLead_功能说明.html#masked90-spec">功能说明</a> · <a href="DccLead_业务流程.html#FLOW-010-masked-routing">业务流程</a></p></details></div>
+<p><a href="DccLead_%E7%89%88%E6%9C%AC%E6%97%A5%E5%BF%97.html?v=20261210-nev330#version-3-3">版本日志 v3.3</a> · <a href="../%E9%9C%80%E6%B1%82%E8%AF%B4%E6%98%8E/%E6%8A%96%E9%9F%B3%E6%8E%A9%E7%A0%81%E7%95%99%E8%B5%84%E4%B8%8E%E6%80%BB%E9%83%A8DCC%E8%B7%9F%E8%BF%9B_%E9%9C%80%E6%B1%82%E8%AF%B4%E6%98%8E.html?v=20261210-nev330#masked90-spec">功能说明</a> · <a href="DccLead_%E4%B8%9A%E5%8A%A1%E6%B5%81%E7%A8%8B.html?v=20261210-nev330#FLOW-010-masked-routing">业务流程</a></p></details><div><h3 id="interaction-assignment-workflow">任务分配与异常处理</h3><p>常规培育线索与抖音掩码留资共用新任务、旧任务、逾期任务三类入口：新任务为首次分配，旧任务为已分配后再次转派，逾期沿用现行运营分类。任务分类确定处理范围，分配页取消重复的“处理范围／待分配／待跟进／全部待处理”筛选。掩码快捷区保留任务编码、线索编码、客户姓名、联系电话、意向车系五项；常规来源沿用现有适用筛选，低频条件放在“更多筛选”。 主管可对旧任务、逾期任务单条或勾选后批量转派，表头全选仅选择当前页可转派任务；不提供“转派全部筛选结果”。已首跟、首跟逾期或回访逾期本身不构成转派拦截。掩码任务须处于人工待跟进；等待明文回传、手机号核验中、核验结果待确认、号码核验已通过、试驾申请处理中等保护状态不可转派，列表显示拦截原因。转派只改变符合条件任务的归属并保留跟进历史。 “分配筛选结果”仅用于符合条件的未分配任务，范围覆盖当前筛选的全部分页；旧任务、逾期任务使用“转派选中任务”，不以置灰的分配按钮代替转派入口。字段显示控制当前列及顺序；任务分配 CSV 导出覆盖当前筛选全部分页并采用当前可见列顺序，保留中文编码、长编号与公式文本保护。该导出口径不改变总部掩码人工报表的独立导出权限。</p><pre class="mermaid">flowchart TD
+ A["选择来源与新／旧／逾期任务"] --&gt; B{"处理类型"}
+ B --&gt;|新任务| C["分配选中任务或筛选全部分页的未分配任务"]
+ B --&gt;|旧／逾期| D["单条转派或勾选当前页可转派项"]
+ D --&gt; E["填写原因与目标坐席数量；排除原坐席"]
+ E --&gt; F["逐条校验权限、保护状态、原归属及分配时间"]
+ F --&gt; G["返回成功与失败原因；仅重试有效失败项"]
+ H["主管打开取号失败／未收到号码详情"] --&gt; I{"请求结果是否待确认"}
+ I --&gt;|是| J["先核对供应商结果"]
+ I --&gt;|否| K["重新取号；沿用任务编号并记录历史"]
+ J --&gt; K
+</pre><p>主管在取号失败或未收到号码的任务详情首屏，先看到状态、失败原因及“重新取号”入口；普通坐席不能执行主管重取操作。请求超时或结果待确认时先核对供应商结果，避免重复申请。重取沿用原任务编码，更新号码及有效期，刷新列表和详情并记录操作历史；取号中或正常可拨状态不重复发起。正式供应商接口及幂等回执仍需联调。 <a href="DccLead_%E5%8A%9F%E8%83%BD%E8%AF%B4%E6%98%8E.html?v=20261210-nev330#task-assignment-transfer">功能规格与验收</a></p></div></div>
 <div class="chart-card" data-page="aiwh" data-op="aiwh-01">
   <h2><span class="card-index">01</span>通话状态-查询<span class="page-badge">AI外呼配置</span></h2>
   <div class="param-box">
@@ -2429,7 +2440,7 @@ flowchart TD
   </pre>
 </div>
 
-<div id="interaction-intent-shared" class="chart-card" data-page="intent-dictionary" data-op="intent-shared"><h2><span class="card-index">01</span>线索意向级别共用字典<span class="page-badge">数据字典管理</span></h2><p>进入数据字典管理，选择“线索意向级别”，可编辑名称、字典页排序和说明；编码及联动所需级别受保护。业务页面从同一数据源按各自范围取值，保持原颜色、默认值、锁定及历史数据；不会把高／中／低等级或智能体评级混入线索级别。</p><div class="release-doc-links"><a href="DccLead_功能说明.html#lead-intent-shared-dictionary" target="_blank" rel="noopener">范围、规则及验收 ↗</a> <a href="DccLead_版本日志.html#v32-release-R7" target="_blank" rel="noopener">版本记录 ↗</a> <a href="../../../DccLead.html?prototypePage=lead-intent-dictionary#dcc-prototype" target="_blank" rel="noopener">打开原型 ↗</a></div><pre class="mermaid">flowchart TD
+<div id="interaction-intent-shared" class="chart-card" data-page="intent-dictionary" data-op="intent-shared"><h2><span class="card-index">01</span>线索意向级别共用字典<span class="page-badge">数据字典管理</span></h2><p>进入数据字典管理，选择“线索意向级别”，可编辑名称、字典页排序和说明；编码及联动所需级别受保护。业务页面从同一数据源按各自范围取值，保持原颜色、默认值、锁定及历史数据；不会把高／中／低等级或智能体评级混入线索级别。</p><div class="release-doc-links"><a href="DccLead_功能说明.html?v=20261210-nev330#lead-intent-shared-dictionary" target="_blank" rel="noopener">范围、规则及验收 ↗</a> <a href="DccLead_版本日志.html?v=20261210-nev330#v32-release-R7" target="_blank" rel="noopener">版本记录 ↗</a> <a href="../../../DccLead.html?prototypePage=lead-intent-dictionary#dcc-prototype" target="_blank" rel="noopener">打开原型 ↗</a></div><pre class="mermaid">flowchart TD
  A["数据字典管理：选择线索意向级别"] --> B["显示字典项；按需查询"]
  B --> C["点击编辑，打开弹窗回填当前值"]
  C --> D["修改显示名称、排序或说明；编码不可修改"]
@@ -2467,7 +2478,7 @@ flowchart TD
   A9 --> A12
   A11 --> A12
   </pre>
-<details class="interaction-notes"><summary>补充规则说明</summary><p>字段展示名称按适用场景区分：现有场景显示“外呼类型”，智能外呼场景显示“智能外呼任务”；两个场景的车系字段统一显示“AI最新意向车系”。场景切换时同步标签与提示，列表中的车系摘要及查看／编辑使用该配置所属场景的名称；全部场景列表的共用列显示“外呼类型 / 智能外呼任务”，按单一场景筛选后使用该场景名称。仅调整展示文案，字段编码、选项来源和匹配规则沿用既有逻辑。</p><p>适用场景为必选，分为「现有场景」「智能外呼场景」，新建默认现有场景，历史配置缺少scenario时归入现有场景。现有场景继续使用原外呼类型及标签来源、外呼类型多选。智能外呼场景每条规则单选一个外呼类型，类型及对应标签由智能外呼系统接口提供；选择类型后仅展示该类型的包含与排除标签。切换场景清空外呼类型和包含／排除标签，切换外呼类型清空包含／排除标签；配置名称、权重、启停、通话状态、车系及模板保持当前填写值。</p><p>本地原型通过window.smsIntelligentOutboundApi.listCallTypes()及listTags(callTypeCode)预留数据接入，返回选项数组[{code,name,enabled?}]；代码和名称须有效，编码须稳定且集合内唯一。未提供正式契约时使用明确标注的原型接口示例响应。接口失败不回退至现有场景数据。实际URL、鉴权、上游响应适配、正式保存回读、来源场景标识、话单匹配及短信通道均需实施联调。</p><p>「AI最新意向车系」为选填多选，选项取车系字典的启用名称。匹配值取本次参与短信判定的话单标签返回的单个车系名称。配置未选车系（包括历史配置无此字段）时不限制；已选时名称属于所选集合才满足，空值、缺失或不匹配时该规则不命中。车系条件与现有外呼类型、通话状态、包含及不包含标签条件组合判断，各条件同时满足；包含标签继续必填，内部且／或逻辑沿用配置。单条规则不命中时继续判断其他启用规则，全部未命中才不发送。多个规则命中时权重数字小者优先，同权重取创建时间倒序。</p></details><div class="release-doc-links"><a href="DccLead_版本日志.html#v32-release-R5" target="_blank" rel="noopener">V32-R5场景及接口联动 ↗</a> · <a href="DccLead_业务流程.html#FLOW-012-flow" target="_blank" rel="noopener">短信场景与条件匹配业务流程 ↗</a> · <a href="DccLead_功能说明.html#sms-intent-series-rules" target="_blank" rel="noopener">车系条件规则 ↗</a> · <a href="DccLead_版本日志.html#v32-release-R4" target="_blank" rel="noopener">V32-R4版本记录 ↗</a></div></div>
+<details class="interaction-notes"><summary>补充规则说明</summary><p>字段展示名称按适用场景区分：现有场景显示“外呼类型”，智能外呼场景显示“智能外呼任务”；两个场景的车系字段统一显示“AI最新意向车系”。场景切换时同步标签与提示，列表中的车系摘要及查看／编辑使用该配置所属场景的名称；全部场景列表的共用列显示“外呼类型 / 智能外呼任务”，按单一场景筛选后使用该场景名称。仅调整展示文案，字段编码、选项来源和匹配规则沿用既有逻辑。</p><p>适用场景为必选，分为「现有场景」「智能外呼场景」，新建默认现有场景，历史配置缺少scenario时归入现有场景。现有场景继续使用原外呼类型及标签来源、外呼类型多选。智能外呼场景每条规则单选一个外呼类型，类型及对应标签由智能外呼系统接口提供；选择类型后仅展示该类型的包含与排除标签。切换场景清空外呼类型和包含／排除标签，切换外呼类型清空包含／排除标签；配置名称、权重、启停、通话状态、车系及模板保持当前填写值。</p><p>本地原型通过window.smsIntelligentOutboundApi.listCallTypes()及listTags(callTypeCode)预留数据接入，返回选项数组[{code,name,enabled?}]；代码和名称须有效，编码须稳定且集合内唯一。未提供正式契约时使用明确标注的原型接口示例响应。接口失败不回退至现有场景数据。实际URL、鉴权、上游响应适配、正式保存回读、来源场景标识、话单匹配及短信通道均需实施联调。</p><p>「AI最新意向车系」为选填多选，选项取车系字典的启用名称。匹配值取本次参与短信判定的话单标签返回的单个车系名称。配置未选车系（包括历史配置无此字段）时不限制；已选时名称属于所选集合才满足，空值、缺失或不匹配时该规则不命中。车系条件与现有外呼类型、通话状态、包含及不包含标签条件组合判断，各条件同时满足；包含标签继续必填，内部且／或逻辑沿用配置。单条规则不命中时继续判断其他启用规则，全部未命中才不发送。多个规则命中时权重数字小者优先，同权重取创建时间倒序。</p></details><div class="release-doc-links"><a href="DccLead_版本日志.html?v=20261210-nev330#v32-release-R5" target="_blank" rel="noopener">V32-R5场景及接口联动 ↗</a> · <a href="DccLead_业务流程.html?v=20261210-nev330#FLOW-012-flow" target="_blank" rel="noopener">短信场景与条件匹配业务流程 ↗</a> · <a href="DccLead_功能说明.html?v=20261210-nev330#sms-intent-series-rules" target="_blank" rel="noopener">车系条件规则 ↗</a> · <a href="DccLead_版本日志.html?v=20261210-nev330#v32-release-R4" target="_blank" rel="noopener">V32-R4版本记录 ↗</a></div></div>
 
 <div id="interaction-aiwh-15" class="chart-card" data-page="aiwh" data-op="aiwh-15">
   <h2><span class="card-index">15</span>短信下发-编辑<span class="page-badge">AI外呼配置</span></h2><p>回填已有配置后修改；切换场景或类型会清空关联标签，校验通过后保存。</p>
@@ -2498,7 +2509,7 @@ flowchart TD
   A9 --> A12
   A11 --> A12
   </pre>
-<details class="interaction-notes"><summary>补充规则说明</summary><p>字段展示名称按适用场景区分：现有场景显示“外呼类型”，智能外呼场景显示“智能外呼任务”；两个场景的车系字段统一显示“AI最新意向车系”。场景切换时同步标签与提示，列表中的车系摘要及查看／编辑使用该配置所属场景的名称；全部场景列表的共用列显示“外呼类型 / 智能外呼任务”，按单一场景筛选后使用该场景名称。仅调整展示文案，字段编码、选项来源和匹配规则沿用既有逻辑。</p><p>适用场景为必选，分为「现有场景」「智能外呼场景」，新建默认现有场景，历史配置缺少scenario时归入现有场景。现有场景继续使用原外呼类型及标签来源、外呼类型多选。智能外呼场景每条规则单选一个外呼类型，类型及对应标签由智能外呼系统接口提供；选择类型后仅展示该类型的包含与排除标签。切换场景清空外呼类型和包含／排除标签，切换外呼类型清空包含／排除标签；配置名称、权重、启停、通话状态、车系及模板保持当前填写值。</p><p>本地原型通过window.smsIntelligentOutboundApi.listCallTypes()及listTags(callTypeCode)预留数据接入，返回选项数组[{code,name,enabled?}]；代码和名称须有效，编码须稳定且集合内唯一。未提供正式契约时使用明确标注的原型接口示例响应。接口失败不回退至现有场景数据。实际URL、鉴权、上游响应适配、正式保存回读、来源场景标识、话单匹配及短信通道均需实施联调。</p><p>「AI最新意向车系」为选填多选，选项取车系字典的启用名称。匹配值取本次参与短信判定的话单标签返回的单个车系名称。配置未选车系（包括历史配置无此字段）时不限制；已选时名称属于所选集合才满足，空值、缺失或不匹配时该规则不命中。车系条件与现有外呼类型、通话状态、包含及不包含标签条件组合判断，各条件同时满足；包含标签继续必填，内部且／或逻辑沿用配置。单条规则不命中时继续判断其他启用规则，全部未命中才不发送。多个规则命中时权重数字小者优先，同权重取创建时间倒序。</p></details><div class="release-doc-links"><a href="DccLead_版本日志.html#v32-release-R5" target="_blank" rel="noopener">V32-R5场景及接口联动 ↗</a> · <a href="DccLead_业务流程.html#FLOW-012-flow" target="_blank" rel="noopener">短信场景与条件匹配业务流程 ↗</a> · <a href="DccLead_功能说明.html#sms-intent-series-rules" target="_blank" rel="noopener">车系条件规则 ↗</a> · <a href="DccLead_版本日志.html#v32-release-R4" target="_blank" rel="noopener">V32-R4版本记录 ↗</a></div></div>
+<details class="interaction-notes"><summary>补充规则说明</summary><p>字段展示名称按适用场景区分：现有场景显示“外呼类型”，智能外呼场景显示“智能外呼任务”；两个场景的车系字段统一显示“AI最新意向车系”。场景切换时同步标签与提示，列表中的车系摘要及查看／编辑使用该配置所属场景的名称；全部场景列表的共用列显示“外呼类型 / 智能外呼任务”，按单一场景筛选后使用该场景名称。仅调整展示文案，字段编码、选项来源和匹配规则沿用既有逻辑。</p><p>适用场景为必选，分为「现有场景」「智能外呼场景」，新建默认现有场景，历史配置缺少scenario时归入现有场景。现有场景继续使用原外呼类型及标签来源、外呼类型多选。智能外呼场景每条规则单选一个外呼类型，类型及对应标签由智能外呼系统接口提供；选择类型后仅展示该类型的包含与排除标签。切换场景清空外呼类型和包含／排除标签，切换外呼类型清空包含／排除标签；配置名称、权重、启停、通话状态、车系及模板保持当前填写值。</p><p>本地原型通过window.smsIntelligentOutboundApi.listCallTypes()及listTags(callTypeCode)预留数据接入，返回选项数组[{code,name,enabled?}]；代码和名称须有效，编码须稳定且集合内唯一。未提供正式契约时使用明确标注的原型接口示例响应。接口失败不回退至现有场景数据。实际URL、鉴权、上游响应适配、正式保存回读、来源场景标识、话单匹配及短信通道均需实施联调。</p><p>「AI最新意向车系」为选填多选，选项取车系字典的启用名称。匹配值取本次参与短信判定的话单标签返回的单个车系名称。配置未选车系（包括历史配置无此字段）时不限制；已选时名称属于所选集合才满足，空值、缺失或不匹配时该规则不命中。车系条件与现有外呼类型、通话状态、包含及不包含标签条件组合判断，各条件同时满足；包含标签继续必填，内部且／或逻辑沿用配置。单条规则不命中时继续判断其他启用规则，全部未命中才不发送。多个规则命中时权重数字小者优先，同权重取创建时间倒序。</p></details><div class="release-doc-links"><a href="DccLead_版本日志.html?v=20261210-nev330#v32-release-R5" target="_blank" rel="noopener">V32-R5场景及接口联动 ↗</a> · <a href="DccLead_业务流程.html?v=20261210-nev330#FLOW-012-flow" target="_blank" rel="noopener">短信场景与条件匹配业务流程 ↗</a> · <a href="DccLead_功能说明.html?v=20261210-nev330#sms-intent-series-rules" target="_blank" rel="noopener">车系条件规则 ↗</a> · <a href="DccLead_版本日志.html?v=20261210-nev330#v32-release-R4" target="_blank" rel="noopener">V32-R4版本记录 ↗</a></div></div>
 
 <div id="interaction-sms-dispatch-view" class="chart-card" data-page="aiwh" data-op="sms-dispatch-view">
   <h2><span class="card-index">32</span>短信下发-查看<span class="page-badge">AI外呼配置</span></h2><p>只读查看所属场景、命中条件与短信模板；关闭后返回列表。</p>
@@ -2515,7 +2526,7 @@ flowchart TD
   A2 --> A3["展示配置详情（命中条件+短信模板）"]
   A3 --> A4["结束"]
   </pre>
-<details class="interaction-notes"><summary>补充规则说明</summary><p>字段展示名称按适用场景区分：现有场景显示“外呼类型”，智能外呼场景显示“智能外呼任务”；两个场景的车系字段统一显示“AI最新意向车系”。场景切换时同步标签与提示，列表中的车系摘要及查看／编辑使用该配置所属场景的名称；全部场景列表的共用列显示“外呼类型 / 智能外呼任务”，按单一场景筛选后使用该场景名称。仅调整展示文案，字段编码、选项来源和匹配规则沿用既有逻辑。</p><p>适用场景为必选，分为「现有场景」「智能外呼场景」，新建默认现有场景，历史配置缺少scenario时归入现有场景。现有场景继续使用原外呼类型及标签来源、外呼类型多选。智能外呼场景每条规则单选一个外呼类型，类型及对应标签由智能外呼系统接口提供；选择类型后仅展示该类型的包含与排除标签。切换场景清空外呼类型和包含／排除标签，切换外呼类型清空包含／排除标签；配置名称、权重、启停、通话状态、车系及模板保持当前填写值。</p><p>本地原型通过window.smsIntelligentOutboundApi.listCallTypes()及listTags(callTypeCode)预留数据接入，返回选项数组[{code,name,enabled?}]；代码和名称须有效，编码须稳定且集合内唯一。未提供正式契约时使用明确标注的原型接口示例响应。接口失败不回退至现有场景数据。实际URL、鉴权、上游响应适配、正式保存回读、来源场景标识、话单匹配及短信通道均需实施联调。</p><p>「AI最新意向车系」为选填多选，选项取车系字典的启用名称。匹配值取本次参与短信判定的话单标签返回的单个车系名称。配置未选车系（包括历史配置无此字段）时不限制；已选时名称属于所选集合才满足，空值、缺失或不匹配时该规则不命中。车系条件与现有外呼类型、通话状态、包含及不包含标签条件组合判断，各条件同时满足；包含标签继续必填，内部且／或逻辑沿用配置。单条规则不命中时继续判断其他启用规则，全部未命中才不发送。多个规则命中时权重数字小者优先，同权重取创建时间倒序。</p></details><div class="release-doc-links"><a href="DccLead_版本日志.html#v32-release-R5" target="_blank" rel="noopener">V32-R5场景及接口联动 ↗</a> · <a href="DccLead_业务流程.html#FLOW-012-flow" target="_blank" rel="noopener">短信场景与条件匹配业务流程 ↗</a> · <a href="DccLead_功能说明.html#sms-intent-series-rules" target="_blank" rel="noopener">车系条件规则 ↗</a> · <a href="DccLead_版本日志.html#v32-release-R4" target="_blank" rel="noopener">V32-R4版本记录 ↗</a></div></div>
+<details class="interaction-notes"><summary>补充规则说明</summary><p>字段展示名称按适用场景区分：现有场景显示“外呼类型”，智能外呼场景显示“智能外呼任务”；两个场景的车系字段统一显示“AI最新意向车系”。场景切换时同步标签与提示，列表中的车系摘要及查看／编辑使用该配置所属场景的名称；全部场景列表的共用列显示“外呼类型 / 智能外呼任务”，按单一场景筛选后使用该场景名称。仅调整展示文案，字段编码、选项来源和匹配规则沿用既有逻辑。</p><p>适用场景为必选，分为「现有场景」「智能外呼场景」，新建默认现有场景，历史配置缺少scenario时归入现有场景。现有场景继续使用原外呼类型及标签来源、外呼类型多选。智能外呼场景每条规则单选一个外呼类型，类型及对应标签由智能外呼系统接口提供；选择类型后仅展示该类型的包含与排除标签。切换场景清空外呼类型和包含／排除标签，切换外呼类型清空包含／排除标签；配置名称、权重、启停、通话状态、车系及模板保持当前填写值。</p><p>本地原型通过window.smsIntelligentOutboundApi.listCallTypes()及listTags(callTypeCode)预留数据接入，返回选项数组[{code,name,enabled?}]；代码和名称须有效，编码须稳定且集合内唯一。未提供正式契约时使用明确标注的原型接口示例响应。接口失败不回退至现有场景数据。实际URL、鉴权、上游响应适配、正式保存回读、来源场景标识、话单匹配及短信通道均需实施联调。</p><p>「AI最新意向车系」为选填多选，选项取车系字典的启用名称。匹配值取本次参与短信判定的话单标签返回的单个车系名称。配置未选车系（包括历史配置无此字段）时不限制；已选时名称属于所选集合才满足，空值、缺失或不匹配时该规则不命中。车系条件与现有外呼类型、通话状态、包含及不包含标签条件组合判断，各条件同时满足；包含标签继续必填，内部且／或逻辑沿用配置。单条规则不命中时继续判断其他启用规则，全部未命中才不发送。多个规则命中时权重数字小者优先，同权重取创建时间倒序。</p></details><div class="release-doc-links"><a href="DccLead_版本日志.html?v=20261210-nev330#v32-release-R5" target="_blank" rel="noopener">V32-R5场景及接口联动 ↗</a> · <a href="DccLead_业务流程.html?v=20261210-nev330#FLOW-012-flow" target="_blank" rel="noopener">短信场景与条件匹配业务流程 ↗</a> · <a href="DccLead_功能说明.html?v=20261210-nev330#sms-intent-series-rules" target="_blank" rel="noopener">车系条件规则 ↗</a> · <a href="DccLead_版本日志.html?v=20261210-nev330#v32-release-R4" target="_blank" rel="noopener">V32-R4版本记录 ↗</a></div></div>
 
 <div class="chart-card" data-page="aiwh" data-op="aiwh-16">
   <h2><span class="card-index">16</span>短信下发-删除<span class="page-badge">AI外呼配置</span></h2>
@@ -2964,7 +2975,7 @@ flowchart TD
     <strong>接口入参（根据表单字段推导，v2.6 新增）：</strong>评分区间列表(scoreAllocations[{minScore, maxScore, allocations[{channel, percent}]}], minScore/maxScore 为非负整数、闭区间、互不重叠且依次递增，各区间比例合计100%), 评分兜底(scoreFallbackAllocations[{channel, percent}], 必填、合计100%)；运行时读取线索初始预评分(initScore)匹配区间【待确认：与统计报表 initScore 同源口径】<br>
     <strong>接口出参（根据表单字段推导）：</strong>保存结果(success), 配置ID(id), 错误信息(errorMsg)
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-6" target="_blank" rel="noopener">v2.6 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-6" target="_blank" rel="noopener">v2.6 ↗</a></div><pre class="mermaid">
 flowchart TD
   A1["分配依据选择'关联预评分'"] --> A2["渲染评分区间面板与兜底配置卡"]
   A2 --> A3["配置区间1：最低分/最高分（非负整数，按键拦截非法字符）"]
@@ -2986,7 +2997,7 @@ flowchart TD
 <div id="interaction-xsfp-rule-edit" class="chart-card" data-page="xsfp" data-op="xsfp-rule-edit">
 <h2><span class="card-index">编辑</span>六类配置人工编辑与 Agent 来源保留<span class="page-badge">线索分配规则</span></h2>
 <div class="param-box"><strong>入口：</strong>线索分配规则 → 意向车系、SmartCode、大项目名、渠道编码、线索状态、意向门店任一配置 → 行内“编辑”。各配置原有必填、时段、关联与比例校验保持有效。保存成功后，列表与详情显示本次操作账号、更新时间和新配置，保留同一规则的原建议关联；蓝色标识表达历史采用来源。取消或失败保持原记录。AI 策略工作台沿用现状。</div>
-<div class="release-doc-links"><a href="DccLead_版本日志.html?v=20261118-sync-date-filter#v32-release-R1" target="_blank" rel="noopener">v3.2变更与验证 ↗</a> · <a href="DccLead_功能说明.html?v=20261118-sync-date-filter#lead-assignment-manual-update-common" target="_blank" rel="noopener">现行规格 ↗</a> · <a href="DccLead_业务流程.html?v=20261118-sync-date-filter#FLOW-011-overview" target="_blank" rel="noopener">业务场景 ↗</a></div><pre class="mermaid">flowchart TD
+<div class="release-doc-links"><a href="DccLead_版本日志.html?v=20261210-nev330#v32-release-R1" target="_blank" rel="noopener">v3.2变更与验证 ↗</a> · <a href="DccLead_功能说明.html?v=20261210-nev330#lead-assignment-manual-update-common" target="_blank" rel="noopener">现行规格 ↗</a> · <a href="DccLead_业务流程.html?v=20261210-nev330#FLOW-011-overview" target="_blank" rel="noopener">业务场景 ↗</a></div><pre class="mermaid">flowchart TD
  A["在六类配置任一列表点击编辑"] --> B["回填配置，原记录尚未改变"]
  B -->|取消| C["关闭弹窗，原配置和更新信息不变"]
  B -->|保存| D{"权限与字段校验通过？"}
@@ -3005,7 +3016,7 @@ flowchart TD
     <strong>交互特性：</strong>策略名称下方展示「🤖 Agent建议」静态来源标签，表示该规则曾采用 Agent 建议，不以最近更新人判断来源；后续人工修改仍保留原标识；标签不响应鼠标悬停或点击，不弹出摘要浮层。<br>
     <strong>详细追溯：</strong>建议编号、Agent版本、数据日期、批次号等信息在规则详情和版本详情中查看。
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-8" target="_blank" rel="noopener">v2.8 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-8" target="_blank" rel="noopener">v2.8 ↗</a></div><pre class="mermaid">
 flowchart TD
   A1["渲染线索分配规则列表"] --> A2["判断规则是否保留 Agent 建议关联"]
   A2 -->|是| A3["展示静态 🤖 Agent建议 标签"]
@@ -3017,11 +3028,11 @@ flowchart TD
 </div>
 
 <!-- AI策略工作台 · v2.8 · 2026-10-22 收口 -->
-<div id="interaction-aistrat-01" class="chart-card" data-page="aistrat" data-op="aistrat-01"><h2><span class="card-index">01</span>工作台概况与导航<span class="page-badge">AI策略工作台</span></h2><div class="param-box">五个页签：AI 分配默认方案、低效对象配置、直派名单、策略建议与审核、版本与回滚；默认首个页签，顶部保留四张状态卡。</div><div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-8" target="_blank" rel="noopener">v2.8 ↗</a></div><pre class="mermaid">flowchart TD
+<div id="interaction-aistrat-01" class="chart-card" data-page="aistrat" data-op="aistrat-01"><h2><span class="card-index">01</span>工作台概况与导航<span class="page-badge">AI策略工作台</span></h2><div class="param-box">五个页签：AI 分配默认方案、低效对象配置、直派名单、策略建议与审核、版本与回滚；默认首个页签，顶部保留四张状态卡。</div><div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-8" target="_blank" rel="noopener">v2.8 ↗</a></div><pre class="mermaid">flowchart TD
 A["进入 AI 策略工作台"] --> B["展示四张概况卡"] --> C["默认打开 AI 分配默认方案"]
 C --> D["点击其他页签，切换对应内容"]
 </pre></div>
-<div id="interaction-aistrat-02" class="chart-card" data-page="aistrat" data-op="aistrat-02"><h2><span class="card-index">02</span>默认预设及执行方案来源<span class="page-badge">AI策略工作台</span></h2><div class="param-box">选择来源不立即生效，显示当前生效与未保存状态；保存并确认后只影响新接收建议。Agent 模式页头无新增方案，展开备用预设后在区域内新增预设。</div><div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-8" target="_blank" rel="noopener">v2.8 ↗</a></div><pre class="mermaid">flowchart TD
+<div id="interaction-aistrat-02" class="chart-card" data-page="aistrat" data-op="aistrat-02"><h2><span class="card-index">02</span>默认预设及执行方案来源<span class="page-badge">AI策略工作台</span></h2><div class="param-box">选择来源不立即生效，显示当前生效与未保存状态；保存并确认后只影响新接收建议。Agent 模式页头无新增方案，展开备用预设后在区域内新增预设。</div><div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-8" target="_blank" rel="noopener">v2.8 ↗</a></div><pre class="mermaid">flowchart TD
 A["进入 AI 分配默认方案"] --> B["查看当前生效来源"] --> C["选择默认预设补齐或 Agent 完整方案"]
 C --> D["显示未保存，原模式仍生效"] --> E{"操作?"}
 E -->|取消修改| B
@@ -3030,7 +3041,7 @@ F -->|否| D
 F -->|是| G["校验并保存，记录切换操作"] --> H["仅新接收建议采用新来源，旧快照不变"]
 B --> I["维护多套预设并指定默认，试算只拆分 AI 份额"]
 </pre></div>
-<div id="interaction-aistrat-03" class="chart-card" data-page="aistrat" data-op="aistrat-03"><h2><span class="card-index">03</span>低效对象配置<span class="page-badge">AI策略工作台</span></h2><div class="param-box">选择六类维度下已启用普通策略，维护说明必填最多100字；按规则ID关联，继承当前动作。提供导入数据、导出数据，导入过程见流程12。</div><div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-8" target="_blank" rel="noopener">v2.8 ↗</a></div><pre class="mermaid">flowchart TD
+<div id="interaction-aistrat-03" class="chart-card" data-page="aistrat" data-op="aistrat-03"><h2><span class="card-index">03</span>低效对象配置<span class="page-badge">AI策略工作台</span></h2><div class="param-box">选择六类维度下已启用普通策略，维护说明必填最多100字；按规则ID关联，继承当前动作。提供导入数据、导出数据，导入过程见流程12。</div><div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-8" target="_blank" rel="noopener">v2.8 ↗</a></div><pre class="mermaid">flowchart TD
 A["选择对象维度"] --> B["选择启用的关联策略"] --> C["预览匹配值、规则ID及动作"] --> D["填写说明并加入清单"]
 D --> E{"必填及重复校验通过?"}
 E -->|否| F["提示错误，不写入"]
@@ -3039,13 +3050,13 @@ G --> H{"关联仍启用?"}
 H -->|否| I["关联失效，回普通规则匹配"]
 H -->|是| J["沿用当前有效动作，可移除关联"]
 </pre></div>
-<div id="interaction-aistrat-04" class="chart-card" data-page="aistrat" data-op="aistrat-04"><h2><span class="card-index">04</span>直派名单维护<span class="page-badge">AI策略工作台</span></h2><div class="param-box">类型仅大项目名，标识值与说明必填；新增、移除及导入数据/导出数据。重复标识跳过，不覆盖已有说明。</div><div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-8" target="_blank" rel="noopener">v2.8 ↗</a></div><pre class="mermaid">flowchart TD
+<div id="interaction-aistrat-04" class="chart-card" data-page="aistrat" data-op="aistrat-04"><h2><span class="card-index">04</span>直派名单维护<span class="page-badge">AI策略工作台</span></h2><div class="param-box">类型仅大项目名，标识值与说明必填；新增、移除及导入数据/导出数据。重复标识跳过，不覆盖已有说明。</div><div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-8" target="_blank" rel="noopener">v2.8 ↗</a></div><pre class="mermaid">flowchart TD
 A["选择大项目名并填写标识和说明"] --> B{"必填有效且不重复?"}
 B -->|否| C["提示错误"]
 B -->|是| D["加入直派名单"] --> E["命中走直派，不参与 Agent 评分及调配"]
 D --> F["可移除、导入数据或导出数据"]
 </pre></div>
-<div id="interaction-aistrat-05" class="chart-card" data-page="aistrat" data-op="aistrat-05"><h2><span class="card-index">05</span>建议接收、查询与逐条审核发布<span class="page-badge">AI策略工作台</span></h2><div class="param-box">按版本日期范围（建议业务日期）、维度、匹配值、建议比例及状态跨批次筛选。每行保留业务日期和批次，接收时间与同步时间分列；调整、审核、重提和审核记录均关联原批次。同步时间只在DCC确认成功后记录，当前筛选全部分页可导出。</div><div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-8" target="_blank" rel="noopener">v2.8 ↗</a></div><div class="release-doc-links"><a href="DccLead_版本日志.html?v=20261118-sync-date-filter#v32-release-R2" target="_blank" rel="noopener">v3.2变更与验证 ↗</a> · <a href="DccLead_功能说明.html?v=20261118-sync-date-filter#card-tab-37-f4" target="_blank" rel="noopener">现行规格 ↗</a> · <a href="DccLead_业务流程.html?v=20261118-sync-date-filter#FLOW-007-acceptance" target="_blank" rel="noopener">业务场景 ↗</a></div><pre class="mermaid">flowchart TD
+<div id="interaction-aistrat-05" class="chart-card" data-page="aistrat" data-op="aistrat-05"><h2><span class="card-index">05</span>建议接收、查询与逐条审核发布<span class="page-badge">AI策略工作台</span></h2><div class="param-box">按版本日期范围（建议业务日期）、维度、匹配值、建议比例及状态跨批次筛选。每行保留业务日期和批次，接收时间与同步时间分列；调整、审核、重提和审核记录均关联原批次。同步时间只在DCC确认成功后记录，当前筛选全部分页可导出。</div><div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-8" target="_blank" rel="noopener">v2.8 ↗</a></div><div class="release-doc-links"><a href="DccLead_版本日志.html?v=20261210-nev330#v32-release-R2" target="_blank" rel="noopener">v3.2变更与验证 ↗</a> · <a href="DccLead_功能说明.html?v=20261210-nev330#card-tab-37-f4" target="_blank" rel="noopener">现行规格 ↗</a> · <a href="DccLead_业务流程.html?v=20261210-nev330#FLOW-007-acceptance" target="_blank" rel="noopener">业务场景 ↗</a></div><pre class="mermaid">flowchart TD
 A["已结算数据成功生成并接收建议"] --> B["记录接收时间、原始结果与当时来源快照"]
 B --> C["同对象旧未发布建议失效，其他对象旧待审保留"] --> D{"接收来源?"}
 D -->|默认预设补齐| E["快照默认预设并换算 AI 分配"]
@@ -3064,7 +3075,7 @@ O -->|是| Q["本条已发布，记录同步成功时间、独立版本和整套
 <div id="interaction-aistrat-date-range" class="chart-card" data-page="aistrat" data-op="aistrat-date-range">
 <h2><span class="card-index">查询</span>日期范围查询与同步核对<span class="page-badge">AI策略工作台</span></h2>
 <div class="param-box"><strong>入口：</strong>策略建议与审核。版本日期默认近一周（含今天的最近7个自然日），按建议业务日期选择起止日并包含首尾；同步日期默认空，可按天选择，在版本日期命中的记录中进一步筛选DCC确认同步成功的记录。两个条件取交集，不使用接收时间代替同步时间。用户主动清空版本日期时，两端为空不限制版本日期，单边填写为开放边界。同一天多个批次分别展示；历史查询不改变归档、失效及审核权限。</div>
-<div class="release-doc-links"><a href="DccLead_版本日志.html?v=20261118-sync-date-filter#v32-release-R2" target="_blank" rel="noopener">v3.2变更与验证 ↗</a> · <a href="DccLead_功能说明.html?v=20261118-sync-date-filter#card-tab-37-f4" target="_blank" rel="noopener">现行规格 ↗</a> · <a href="DccLead_业务流程.html?v=20261118-sync-date-filter#FLOW-007-acceptance" target="_blank" rel="noopener">业务场景 ↗</a></div><pre class="mermaid">flowchart TD
+<div class="release-doc-links"><a href="DccLead_版本日志.html?v=20261210-nev330#v32-release-R2" target="_blank" rel="noopener">v3.2变更与验证 ↗</a> · <a href="DccLead_功能说明.html?v=20261210-nev330#card-tab-37-f4" target="_blank" rel="noopener">现行规格 ↗</a> · <a href="DccLead_业务流程.html?v=20261210-nev330#FLOW-007-acceptance" target="_blank" rel="noopener">业务场景 ↗</a></div><pre class="mermaid">flowchart TD
  Z["首次进入：版本日期近一周，同步日期空"] --> A["设置版本起止日期、可选同步日期及其他筛选"]
  A --> B["清除旧勾选，回到第一页"]
  B --> C{"日期均有效且版本开始不晚于结束？"}
@@ -3084,7 +3095,7 @@ O -->|是| Q["本条已发布，记录同步成功时间、独立版本和整套
  J -->|重置| N["恢复版本日期近一周；清空同步日期、其他筛选和勾选，回到第一页"]
  I --> O["已发布且成功凭据齐全：显示同步成功时间；否则按未同步或待核对展示"]
 </pre><div class="param-box"><strong>同步时间补充：</strong>成功凭据齐全但时间缺失显示“未记录”；不能用接收、审核或发送请求时间代填。页面原型模拟成功回执，生产同步时间仍需接口联调。</div></div>
-<div id="interaction-aistrat-06" class="chart-card" data-page="aistrat" data-op="aistrat-06"><h2><span class="card-index">06</span>审核人员与邮件通知<span class="page-badge">AI策略工作台</span></h2><div class="param-box">审核人员始终可配置；通知开关关闭只停止邮件，不影响建议生成、查询、调整、审核、驳回、发布或权限。小时/每日汇总包含跨日全部有效待审，不受列表筛选限制。</div><div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-8" target="_blank" rel="noopener">v2.8 ↗</a></div><pre class="mermaid">flowchart TD
+<div id="interaction-aistrat-06" class="chart-card" data-page="aistrat" data-op="aistrat-06"><h2><span class="card-index">06</span>审核人员与邮件通知<span class="page-badge">AI策略工作台</span></h2><div class="param-box">审核人员始终可配置；通知开关关闭只停止邮件，不影响建议生成、查询、调整、审核、驳回、发布或权限。小时/每日汇总包含跨日全部有效待审，不受列表筛选限制。</div><div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-8" target="_blank" rel="noopener">v2.8 ↗</a></div><pre class="mermaid">flowchart TD
 A["打开审核规则设置"] --> B["配置审核人员"] --> C{"开启审核通知?"}
 C -->|关闭| D["邮件字段禁用并保留值，列表操作及审核权限不变"]
 C -->|开启| E["配置邮箱、抄送、频率及超时提醒"] --> F["校验人员与邮件参数"]
@@ -3095,12 +3106,12 @@ G --> I["实时通知新待审；定时汇总全部有效待审"]
 I --> J["首次成功通知起计时，跨日不重置，每条仅催办一次"]
 J --> K["处理、失效、归档或关闭通知后停止提醒"]
 </pre></div>
-<div id="interaction-aistrat-07" class="chart-card" data-page="aistrat" data-op="aistrat-07"><h2><span class="card-index">07</span>版本记录与详情<span class="page-badge">AI策略工作台</span></h2><div class="param-box">按批次、维度、匹配值、状态查询，可搜索版本号或DCC规则ID；只匹配本次变更的同一规则。20/50条分页。详情默认看本次变更，可展开完整快照。</div><div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-8" target="_blank" rel="noopener">v2.8 ↗</a></div><pre class="mermaid">flowchart TD
+<div id="interaction-aistrat-07" class="chart-card" data-page="aistrat" data-op="aistrat-07"><h2><span class="card-index">07</span>版本记录与详情<span class="page-badge">AI策略工作台</span></h2><div class="param-box">按批次、维度、匹配值、状态查询，可搜索版本号或DCC规则ID；只匹配本次变更的同一规则。20/50条分页。详情默认看本次变更，可展开完整快照。</div><div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-8" target="_blank" rel="noopener">v2.8 ↗</a></div><pre class="mermaid">flowchart TD
 A["进入版本与回滚"] --> B["组合查询本次变更索引"] --> C["分页查看正式版本"]
 C --> D["打开详情，默认展示本次变更"] --> E["规则对象、内容、审核记录和操作分层展示"]
 E --> F["可查看完整快照，核对普通规则ID及DCC回执ID"]
 </pre></div>
-<div id="interaction-aistrat-08" class="chart-card" data-page="aistrat" data-op="aistrat-08"><h2><span class="card-index">08</span>创建回滚版本<span class="page-badge">AI策略工作台</span></h2><div class="param-box">列表选择回滚与表单手选同一版本共用联动，默认恢复整套快照；详情回滚此规则仅带入单条，支持单维度。目标和范围自动带入，原因必填。</div><div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-8" target="_blank" rel="noopener">v2.8 ↗</a></div><pre class="mermaid">flowchart TD
+<div id="interaction-aistrat-08" class="chart-card" data-page="aistrat" data-op="aistrat-08"><h2><span class="card-index">08</span>创建回滚版本<span class="page-badge">AI策略工作台</span></h2><div class="param-box">列表选择回滚与表单手选同一版本共用联动，默认恢复整套快照；详情回滚此规则仅带入单条，支持单维度。目标和范围自动带入，原因必填。</div><div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-8" target="_blank" rel="noopener">v2.8 ↗</a></div><pre class="mermaid">flowchart TD
 A{"回滚入口?"}
 A -->|列表或表单选择历史版本| B["自动带入整套目标并展示差异"]
 A -->|详情回滚此规则| C["自动带入目标版本及单条规则"]
@@ -3110,13 +3121,13 @@ D --> E{"范围有效且有差异?"}
 E -->|否| F["提示无需回滚或修正范围"]
 E -->|是| G["填写原因，生成待发布回滚版本，当前版本不变"]
 </pre></div>
-<div id="interaction-aistrat-09" class="chart-card" data-page="aistrat" data-op="aistrat-09"><h2><span class="card-index">09</span>回滚差异预览<span class="page-badge">AI策略工作台</span></h2><div class="param-box">整套含低效关联，单维度或单条仅恢复所选内容；同一目标范围从不同入口得到同一预览，其他规则沿用当前版本。</div><div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-8" target="_blank" rel="noopener">v2.8 ↗</a></div><pre class="mermaid">flowchart TD
+<div id="interaction-aistrat-09" class="chart-card" data-page="aistrat" data-op="aistrat-09"><h2><span class="card-index">09</span>回滚差异预览<span class="page-badge">AI策略工作台</span></h2><div class="param-box">整套含低效关联，单维度或单条仅恢复所选内容；同一目标范围从不同入口得到同一预览，其他规则沿用当前版本。</div><div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-8" target="_blank" rel="noopener">v2.8 ↗</a></div><pre class="mermaid">flowchart TD
 A["选定历史目标与范围"] --> B["读取当前生效基准及低效关联"] --> C["对比当前值、历史目标值、回滚后结果"]
 C --> D{"确认差异?"}
 D -->|否| A
 D -->|是| E["保存基准与差异，生成待发布版本"]
 </pre></div>
-<div id="interaction-aistrat-10" class="chart-card" data-page="aistrat" data-op="aistrat-10"><h2><span class="card-index">10</span>发布回滚版本<span class="page-badge">AI策略工作台</span></h2><div class="param-box">仅产品负责人或管理员可创建与发布回滚；确认前复核生效版本及低效关联基线。DCC成功回执后形成新正式版本，历史不覆盖，旧任务不重派。</div><div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-8" target="_blank" rel="noopener">v2.8 ↗</a></div><pre class="mermaid">flowchart TD
+<div id="interaction-aistrat-10" class="chart-card" data-page="aistrat" data-op="aistrat-10"><h2><span class="card-index">10</span>发布回滚版本<span class="page-badge">AI策略工作台</span></h2><div class="param-box">仅产品负责人或管理员可创建与发布回滚；确认前复核生效版本及低效关联基线。DCC成功回执后形成新正式版本，历史不覆盖，旧任务不重派。</div><div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-8" target="_blank" rel="noopener">v2.8 ↗</a></div><pre class="mermaid">flowchart TD
 A["已有待发布回滚版本"] --> B{"有回滚发布权限?"}
 B -->|否| C["阻止操作"]
 B -->|是| D{"当前版本及低效关联基准未变化?"}
@@ -3125,7 +3136,7 @@ D -->|是| F["确认并幂等提交 DCC"] --> G{"收到成功回执?"}
 G -->|否或未确认| H["原版本生效，核实结果后重试"]
 G -->|是| I["生成新正式版本与发布记录，仅影响后续新线索"]
 </pre></div>
-<div id="interaction-aistrat-11" class="chart-card" data-page="aistrat" data-op="aistrat-11"><h2><span class="card-index">11</span>调整执行分配方案<span class="page-badge">AI策略工作台</span></h2><div class="param-box">保留 Agent 原始建议只读；分为人工/AI总比例、AI份额分配、最终执行结果三层。预设支持搜索；只保存当前条目。</div><div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-8" target="_blank" rel="noopener">v2.8 ↗</a></div><pre class="mermaid">flowchart TD
+<div id="interaction-aistrat-11" class="chart-card" data-page="aistrat" data-op="aistrat-11"><h2><span class="card-index">11</span>调整执行分配方案<span class="page-badge">AI策略工作台</span></h2><div class="param-box">保留 Agent 原始建议只读；分为人工/AI总比例、AI份额分配、最终执行结果三层。预设支持搜索；只保存当前条目。</div><div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-8" target="_blank" rel="noopener">v2.8 ↗</a></div><pre class="mermaid">flowchart TD
 A["打开调整方案"] --> B["原始建议只读，修改执行人工占比0至100整数"] --> C["AI自动取余，实时重算"]
 C --> D{"人工100%?"}
 D -->|是| E["隐藏AI配置，无需AI必填项"]
@@ -3140,7 +3151,7 @@ J --> K{"操作?"}
 K -->|取消| L["原条目不变"]
 K -->|保存| M["校验最新有效及比例，保存本条快照，不改公共预设"]
 </pre></div>
-<div id="interaction-aistrat-12" class="chart-card" data-page="aistrat" data-op="aistrat-12"><h2><span class="card-index">12</span>名单导入导出及建议导出<span class="page-badge">AI策略工作台</span></h2><div class="param-box">低效/直派复用上传、预览确认、完成三步；模板及失败明细可下载，重复跳过不覆盖。建议只提供导出数据，导出当前版本日期范围、可选同步日期及其他筛选共同命中的全部匹配行，保留每行批次与同步时间。</div><div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-8" target="_blank" rel="noopener">v2.8 ↗</a></div><div class="release-doc-links"><a href="DccLead_版本日志.html?v=20261118-sync-date-filter#v32-release-R2" target="_blank" rel="noopener">v3.2变更与验证 ↗</a> · <a href="DccLead_功能说明.html?v=20261118-sync-date-filter#card-tab-37-f4" target="_blank" rel="noopener">现行规格 ↗</a> · <a href="DccLead_业务流程.html?v=20261118-sync-date-filter#FLOW-007-acceptance" target="_blank" rel="noopener">业务场景 ↗</a></div><pre class="mermaid">flowchart TD
+<div id="interaction-aistrat-12" class="chart-card" data-page="aistrat" data-op="aistrat-12"><h2><span class="card-index">12</span>名单导入导出及建议导出<span class="page-badge">AI策略工作台</span></h2><div class="param-box">低效/直派复用上传、预览确认、完成三步；模板及失败明细可下载，重复跳过不覆盖。建议只提供导出数据，导出当前版本日期范围、可选同步日期及其他筛选共同命中的全部匹配行，保留每行批次与同步时间。</div><div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-8" target="_blank" rel="noopener">v2.8 ↗</a></div><div class="release-doc-links"><a href="DccLead_版本日志.html?v=20261210-nev330#v32-release-R2" target="_blank" rel="noopener">v3.2变更与验证 ↗</a> · <a href="DccLead_功能说明.html?v=20261210-nev330#card-tab-37-f4" target="_blank" rel="noopener">现行规格 ↗</a> · <a href="DccLead_业务流程.html?v=20261210-nev330#FLOW-007-acceptance" target="_blank" rel="noopener">业务场景 ↗</a></div><pre class="mermaid">flowchart TD
 A{"操作?"}
 A -->|低效或直派导入数据| B["下载模板，上传文件并解析"] --> C["逐行校验必填、维度、关联启用及重复"]
 C --> D["预览成功、失败与跳过条目，可下载失败原因"] --> E["确认时重新校验并幂等写入有效行"] --> F["显示结果，重复不覆盖"]
@@ -3151,7 +3162,7 @@ R -->|是| H["按列表相同日期范围与组合筛选获取全部分页"] -->
 I -->|否| J["提示无可导出数据"]
 I -->|是| K["下载含业务日期、批次、原始建议、执行方案、接收及同步时间的文件"]
 </pre></div>
-<div class="chart-card" data-page="aistrat" data-op="aistrat-13" id="ai-review-resubmit-flow"><h2><span class="card-index">13</span>驳回后重新提交审核<span class="page-badge">v2.9 · AI策略工作台</span></h2><div class="param-box">有效的已驳回建议才能重新提交；所有确认和原因填写使用页面内弹窗。<div class="v29-links"><a href="DccLead_版本日志.html?v=20261026-v29-integrated#version-2-9" target="_blank" rel="noopener">返回 v2.9 版本说明与关联材料 ↗</a><a href="DccLead_功能说明.html?v=20261026-v29-coherent#ai-review-rules" target="_blank" rel="noopener">功能规则与验收 ↗</a><a href="DccLead_业务流程.html?v=20261026-v29-integrated#FLOW-007-resubmit" target="_blank" rel="noopener">FLOW-007 ↗</a></div></div><pre class="mermaid">flowchart TD
+<div class="chart-card" data-page="aistrat" data-op="aistrat-13" id="ai-review-resubmit-flow"><h2><span class="card-index">13</span>驳回后重新提交审核<span class="page-badge">v2.9 · AI策略工作台</span></h2><div class="param-box">有效的已驳回建议才能重新提交；所有确认和原因填写使用页面内弹窗。<div class="v29-links"><a href="DccLead_版本日志.html?v=20261210-nev330#version-2-9" target="_blank" rel="noopener">返回 v2.9 版本说明与关联材料 ↗</a><a href="DccLead_功能说明.html?v=20261210-nev330#ai-review-rules" target="_blank" rel="noopener">功能规则与验收 ↗</a><a href="DccLead_业务流程.html?v=20261210-nev330#FLOW-007-resubmit" target="_blank" rel="noopener">FLOW-007 ↗</a></div></div><pre class="mermaid">flowchart TD
 A["查看已驳回建议"] --> B{"未归档、同对象无更新建议?"}
 B -->|否| C["只读提示原因；有更新建议提供入口"]
 B -->|是| D["点击重新提交审核，展示原驳回原因"]
@@ -3165,7 +3176,7 @@ I --> J["可调整执行方案；保留原始建议及接收时间"]
 J --> K["通过发布前展示最终结果，再次校验最新状态与方案"]
 K --> L["仅DCC成功回执后生效，重提本身不生成正式版本"]
 </pre></div>
-<div class="chart-card" data-page="aistrat" data-op="aistrat-14" id="ai-review-history-flow"><h2><span class="card-index">14</span>替代、归档与最新建议定位<span class="page-badge">v2.9 · AI策略工作台</span></h2><div class="param-box">最新建议批次提示和查看最新建议必须使用同一目标；归档不清除原审核记录。<div class="v29-links"><a href="DccLead_版本日志.html?v=20261026-v29-integrated#version-2-9" target="_blank" rel="noopener">返回 v2.9 版本说明与关联材料 ↗</a><a href="DccLead_功能说明.html?v=20261026-v29-coherent#ai-review-rules" target="_blank" rel="noopener">功能规则与验收 ↗</a><a href="DccLead_业务流程.html?v=20261026-v29-integrated#FLOW-007-resubmit" target="_blank" rel="noopener">FLOW-007 ↗</a></div></div><pre class="mermaid">flowchart TD
+<div class="chart-card" data-page="aistrat" data-op="aistrat-14" id="ai-review-history-flow"><h2><span class="card-index">14</span>替代、归档与最新建议定位<span class="page-badge">v2.9 · AI策略工作台</span></h2><div class="param-box">最新建议批次提示和查看最新建议必须使用同一目标；归档不清除原审核记录。<div class="v29-links"><a href="DccLead_版本日志.html?v=20261210-nev330#version-2-9" target="_blank" rel="noopener">返回 v2.9 版本说明与关联材料 ↗</a><a href="DccLead_功能说明.html?v=20261210-nev330#ai-review-rules" target="_blank" rel="noopener">功能规则与验收 ↗</a><a href="DccLead_业务流程.html?v=20261210-nev330#FLOW-007-resubmit" target="_blank" rel="noopener">FLOW-007 ↗</a></div></div><pre class="mermaid">flowchart TD
 A["选择历史建议批次"] --> B{"满六个自然月?"}
 B -->|是| C["已归档，只读；可查看审核记录"]
 B -->|否| D{"同对象有更新建议?"}
@@ -3363,7 +3374,7 @@ flowchart TD
     <strong>接口入参（根据表单字段推导）：</strong>启用状态(enabled: 默认启用), 外呼类型(callTypes[]: 新线索默认/门店冷线索/总部冷线索), 判断记录(judgeRecord 固定只读: 整轮外呼最终结果), 触发时机(triggerTiming 固定只读: 最终结果保存后立即触发), 通话状态(callStatuses[]: 已接通/客户未接听/关机/空号/停机/拒接/接通秒挂/待返回), 执行动作(action: 批量下发－无人接听下发默认/批量下发－意向线索下发)<br>
     <strong>接口出参（根据表单字段推导）：</strong>保存结果(success), 配置版本(configVersion), 最后更新信息{最后更新时间, 更新人}【待确认：接口地址】
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-1" target="_blank" rel="noopener">v2.1 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-1" target="_blank" rel="noopener">v2.1 ↗</a></div><pre class="mermaid">
 flowchart TD
   A1["进入培育策略 / AI外呼配置"] --> A2["点击子Tab「天网付费自动下发」（v2.1新增）"]
   A2 --> A3["页头说明：仅对 smartcode 命中「数据字典管理－天网smartcode」的天网付费线索生效"]
@@ -3388,7 +3399,7 @@ flowchart TD
 <!-- ==================== 人工坐席工单（v1.7） ==================== -->
 
 <!-- 工单列表与统计 -->
-<div class="chart-card" data-page="zjgd" data-op="zjgd-01">
+<div id="interaction-workorder-sticky" class="chart-card" data-page="zjgd" data-op="zjgd-01"><p>人工坐席工单宽表在表格容器内横向滚动，固定任务／客户关键列和右侧操作列，滚动后仍能识别客户并打开详情。保留既有字段、权限、筛选与导出；固定列不能遮挡相邻内容，也不让整页横向溢出。 <a href="DccLead_功能说明.html?v=20261210-nev330#reading-feature-104">功能规格与验收</a></p>
   <h2><span class="card-index">01</span>工单列表与统计<span class="page-badge">人工坐席工单</span></h2>
   <div class="param-box">
     <strong>接口入参（根据交互推导）：</strong>分配时间起止(startDate, endDate), 关键词(keyword), 跟进状态(followStatus), 分配类型(assignType), 坐席账号(agentAccount), 分页(page, pageSize)<br>
@@ -3725,32 +3736,28 @@ flowchart TD
   </pre>
 </div>
 
-<div class="chart-card" data-page="rgwh" data-op="rgwh-02">
+<div id="interaction-unconnected-scope" class="chart-card" data-page="rgwh" data-op="rgwh-02"><p>适用线索为必填单选，复用“推送预外呼配置”的常规培育线索（standard）与抖音掩码留资（masked）枚举。新增默认常规培育线索；历史记录缺少 leadScope 时按常规培育线索回显，避免旧规则自动扩大到掩码线索。 适用线索是命中前置范围，与所选条件模式及其他命中条件取“且”；同一来源内继续按权重升序、同权重按创建时间倒序判定。切换条件模式保留适用线索，只校验当前模式的条件；保存时清理另一模式字段。列表、筛选、编辑和只读查看共用该值。服务端执行前须按来源过滤规则；本地原型已实现配置保存与查询回显，实际激活调度仍待正式接口联调。</p>
   <h2><span class="card-index">02</span>新增<span class="page-badge">人工外呼配置 · 未接通激活</span></h2>
   <div class="param-box">
-    <strong>接口入参（根据表单字段推导）：</strong>配置名称(name), 权重(weight, 0-255, 默认255), 状态(status), 接触状态(contactStatus), 回访车系(series[]), 接触状态重复次数(repeatCount{operator, count}), AI外呼次数≤x(aiCallLimit), 命中类型(hitType: 渠道编码/SmartCode), 包含留资未满(includeUnfilled), 命中类型联动属性值(attrValue), 推送间隔(pushInterval), 外呼类型(outboundType)<br>
+    <strong>接口入参（根据表单字段推导）：</strong>适用线索(leadScope: standard/masked), 配置名称(name), 权重(weight, 0-255, 默认255), 状态(status), 接触状态(contactStatus), 回访车系(series[]), 接触状态重复次数(repeatCount{operator, count}), AI外呼次数≤x(aiCallLimit), 命中类型(hitType: 渠道编码/SmartCode), 包含留资未满(includeUnfilled), 命中类型联动属性值(attrValue), 推送间隔(pushInterval), 外呼类型(outboundType)<br>
     <strong>接口出参（根据表单字段推导）：</strong>保存结果(success), 配置ID(id), 错误信息(errorMsg)
   </div>
   <pre class="mermaid">
 flowchart TD
-  A1["点击新增配置按钮"] --> A2["弹出空白表单弹窗"]
-  A2 --> A3["填写基础信息：配置名称、权重、状态"]
-  A3 --> A4["选择命中类型 AND/OR"]
-  A4 --> A5{"命中类型=?"}
-  A5 -->|AND| A6["所有条件必须同时满足"]
-  A5 -->|OR| A7["任一条件满足即命中"]
-  A6 --> A8["配置命中条件：接触状态/回访车系/重复次数/AI外呼次数/命中类型联动/留资未满"]
-  A7 --> A8
-  A8 --> A9["配置执行动作：推送间隔、外呼类型"]
-  A9 --> A10["点击提交"]
-  A10 --> D1{"校验必填字段?"}
-  D1 -->|否| A11["Toast提示缺失项"]
-  D1 -->|是| A12["调用新增接口"]
-  A12 --> D2{"接口返回成功?"}
-  D2 -->|否| A13["Toast'保存失败'"]
-  D2 -->|是| A14["Toast'保存成功'"]
-  A14 --> A15["关闭弹窗，刷新列表"]
-  </pre>
+ A["新增配置：填写名称、权重与状态"] --&gt; B["选择适用线索：常规培育／抖音掩码留资"]
+ B --&gt; C{"条件模式"}
+ C --&gt;|按接触状态| D["接触状态与重复次数"]
+ C --&gt;|按预外呼任务| E["最后接触状态与任务回访工单次数"]
+ D --&gt; F["填写共用条件：车系、留资未满、AI次数、命中类型及属性值"]
+ E --&gt; F
+ F --&gt; G["填写执行动作：推送间隔与外呼类型"]
+ G --&gt; H{"适用线索及当前模式条件有效？"}
+ H --&gt;|否| I["定位错误并保留输入"]
+ I --&gt; B
+ H --&gt;|是| J["保存本地配置；正式执行接口待联调"]
+ J --&gt; K["关闭弹窗，刷新列表与只读详情"]
+ K --&gt; L["按适用线索筛选；旧配置缺值按常规处理"]
+</pre>
 </div>
 
 <div class="chart-card" data-page="rgwh" data-op="rgwh-03">
@@ -3821,7 +3828,7 @@ flowchart TD
 <div class="chart-card" data-page="rgwh" data-op="rgwh-33">
   <h2><span class="card-index">33</span>命中模式切换<span class="page-badge">人工外呼配置 · 未接通激活</span></h2>
   <div class="param-box">
-    <strong>接口入参（根据表单字段推导）：</strong>conditionMode(contactStatus/task), contactStatus, contactRepeatCount{operator(>\|≥\|=\|≤\|<), count(≥0)}, lastContactStatus, visitTaskRepeatCount<br>
+    <strong>接口入参（根据表单字段推导）：</strong>conditionMode(contactStatus/precallTask), contactStatus, contactRepeatCount{operator(>\|≥\|=\|≤\|<), count(≥0)}, lastContactStatus, visitTaskRepeatCount<br>
     <strong>接口出参（根据表单字段推导）：</strong>保存结果(success), 配置ID(id)
   </div>
   <pre class="mermaid">
@@ -4287,7 +4294,7 @@ flowchart TD
     <strong>接口入参（根据表单字段推导）：</strong>事件类型(eventType: 同店再次留资/私域高频互动), 时间窗口(timeWindow: 3d/7d默认/15d/30d/60d/90d/180d), 触发频次(triggerCount: ≥2次默认/≥3次/≥5次), 门店范围(dealerScope: 同一门店默认/集团通算), 集团通算适配(groupCalculate), 行为服务接口URL(behaviorApiUrl), 默认标签名(tagName), 报警级别(alarmLevel: 高优先级/低优先级), 启用状态(enabled)<br>
     <strong>接口出参（根据表单字段推导）：</strong>保存结果(success), 配置ID(id)【待确认：接口地址】
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-2" target="_blank" rel="noopener">v2.2 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-2" target="_blank" rel="noopener">v2.2 ↗</a></div><pre class="mermaid">
 flowchart TD
   A1["进入人工外呼配置"] --> A2["点击'关键行为提醒'子Tab"]
   A2 --> A3["加载关键行为提醒规则列表"]
@@ -4364,7 +4371,7 @@ flowchart TD
     <strong>接口入参（根据表单字段推导）：</strong>启用状态(enabled: 默认启用), 统计对象(statObject 固定只读: 人工回访任务记录), 累计次数(count: 默认 5, 限 1～99 正整数), 末次接触状态(contactStatus: 默认无人接听, 取「接触状态」数据字典), 执行动作(action: 批量下发－无人接听下发默认/批量下发－意向线索下发)<br>
     <strong>接口出参（根据表单字段推导）：</strong>保存结果(success), 配置版本(configVersion), 最后更新信息{最后更新时间, 更新人}【待确认：接口地址】
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-1" target="_blank" rel="noopener">v2.1 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-1" target="_blank" rel="noopener">v2.1 ↗</a></div><pre class="mermaid">
 flowchart TD
   A1["进入培育策略 / 人工外呼配置"] --> A2["点击子Tab「天网付费自动下发」（v2.1新增）"]
   A2 --> A3["页头说明：仅对 smartcode 命中「数据字典管理－天网smartcode」的天网付费线索生效"]
@@ -4397,7 +4404,7 @@ flowchart TD
     <strong>接口入参（根据表单字段推导）：</strong>关键字(keyword), 配置名称(ruleName), 意向车系(carSeries), 命中条件(matchSummary), 预测外呼任务(predictionTaskId，按任务 ID 筛选), 页码(page, pageSize)【待确认：接口地址-AliCti预测外呼配置列表】<br>
     <strong>接口出参（根据表单字段推导）：</strong>列表[{权重(priority), 配置名称(ruleName), 意向车系(carSeries), 命中条件(matchSummary), 预测外呼任务(predictionTaskName), 状态(systemStatus)}], 概览统计（仅统计本菜单数据）
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-7" target="_blank" rel="noopener">v2.7 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-7" target="_blank" rel="noopener">v2.7 ↗</a></div><pre class="mermaid">
 flowchart TD
   A1["进入培育策略 / 人工外呼配置"] --> A2["点击子Tab「AliCti预测外呼配置」（v2.7 新增，紧随「推送预外呼配置」）"]
   A2 --> A3["加载本菜单独立数据集（与原推送预外呼配置互不同步增删改）"]
@@ -4419,7 +4426,7 @@ flowchart TD
     <strong>接口入参（根据表单字段推导）：</strong>基础信息{权重(priority：1～255 整数，默认 255), 配置名称(ruleName), 状态(systemStatus)}, 命中条件{意向车系(carSeries), 命中条件(matchSummary), 工作时段优先级(workTimePriority), 非工作时段优先级(offWorkPriority), 生效时段(workTime.days / slots)}, 执行动作{预测外呼任务(predictionTaskId，必填)}【待确认：接口地址-新增配置】<br>
     <strong>接口出参（根据表单字段推导）：</strong>新增结果(success), 记录 ID(id), 任务快照{predictionTaskName, predictionTaskStatus, predictionTaskStartTime, predictionTaskEndTime}, 提示文案(Toast「新增成功」/「请填写1-255的权重」/「请选择当前生效的预测外呼任务」)
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-7" target="_blank" rel="noopener">v2.7 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-7" target="_blank" rel="noopener">v2.7 ↗</a></div><pre class="mermaid">
 flowchart TD
   A1["点击工具栏「新增配置」"] --> A2["弹出配置表单（基础信息 → 命中条件 → 执行动作）"]
   A2 --> A3["填写权重：默认 255，限 1～255 整数"]
@@ -4446,7 +4453,7 @@ flowchart TD
     <strong>接口入参（根据表单字段推导）：</strong>记录ID(id), 权重(priority), 命中条件{matchSummary, workTimePriority, offWorkPriority, workTime.days / slots}, 预测外呼任务(predictionTaskId)【待确认：接口地址-编辑配置】<br>
     <strong>接口出参（根据表单字段推导）：</strong>更新结果(success), 任务状态标识(可用 / 已不可用), 提示文案(Toast「编辑成功」/「请选择当前生效的预测外呼任务」)
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-7" target="_blank" rel="noopener">v2.7 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-7" target="_blank" rel="noopener">v2.7 ↗</a></div><pre class="mermaid">
 flowchart TD
   A1["点击行操作「编辑」"] --> A2["回显已保存配置与任务快照"]
   A2 --> D1{"原预测外呼任务当前是否仍有效?"}
@@ -4470,7 +4477,7 @@ flowchart TD
     <strong>接口入参（根据表单字段推导）：</strong>导出{当前查询条件(keyword, ruleName, carSeries, matchSummary, predictionTaskId)}, 导入{文件(file), 逐行字段：权重(priority), 配置名称(ruleName), 意向车系(carSeries), 命中条件(matchSummary), 预测外呼任务ID(predictionTaskId)}【待确认：接口地址-导入导出】<br>
     <strong>接口出参（根据表单字段推导）：</strong>导出文件（Excel，附预测外呼任务名称与起止时间）, 导入结果{成功条数, 失败明细[{行号, 失败原因}]}, 提示文案(Toast「AliCti预测外呼配置已按当前条件导出为 Excel」)
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-7" target="_blank" rel="noopener">v2.7 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-7" target="_blank" rel="noopener">v2.7 ↗</a></div><pre class="mermaid">
 flowchart TD
   A1["点击工具栏「导出」"] --> A2["按当前查询条件生成 Excel"]
   A2 --> A3["导出文件附预测外呼任务名称与起止时间"]
@@ -4547,7 +4554,7 @@ flowchart TD
  K --> Q["返回短信记录：查看人工标识、操作人及结果说明"]
 </pre>
 <div class="param-box">本地演示不发送真实短信，刷新恢复示例。24小时时间窗为待确认假设；正式权限、发送限制、幂等及通道回执待接入。</div>
-<div class="release-doc-links"><a href="DccLead_功能说明.html#sms-records-manual-batch">功能规格 ↗</a> · <a href="DccLead_业务流程.html#FLOW-013-overview">业务流程 ↗</a> · <a href="DccLead_版本日志.html#v35-release-R1">版本记录 ↗</a></div>
+<div class="release-doc-links"><a href="DccLead_功能说明.html?v=20261210-nev330#sms-records-manual-batch">功能规格 ↗</a> · <a href="DccLead_业务流程.html?v=20261210-nev330#FLOW-013-overview">业务流程 ↗</a> · <a href="DccLead_版本日志.html?v=20261210-nev330#v35-release-R1">版本记录 ↗</a></div>
 </div>
 <div id="interaction-sms-record-filter" class="chart-card" data-page="hqreport" data-op="sms-record-filter"><h2>短信记录筛选与列表<span class="page-badge">总部培育报表</span></h2><p>填写筛选条件后点击查询；支持重置、排序、字段显示、导出及查看发送详情。</p><pre class="mermaid">flowchart TD
  A["进入短信记录，展示五项常用条件"] --> B["按需展开更多筛选"]
@@ -4563,14 +4570,14 @@ flowchart TD
  I --> J{"有结果？"}
  J -->|有| K["展示记录列表，可查看详情"]
  J -->|无| L["展示空态，可调整条件后再查询"]
- </pre><details class="interaction-notes"><summary>补充规则说明</summary><p>四项列表操作使用培育线索的下拉箭头、悬停与聚焦样式。导出当前筛选与排序后的已选字段为CSV；排序立即生效；字段显示勾选即时生效，至少保留一个字段，点击外部或Escape关闭。发送详情按基本信息、正文、时间分组，复制真实写入剪贴板；无客户回复数据，相关展示、筛选、排序与导出已移除。</p><p>列表采用常规字重、统一行间距与浅色状态标签。短信正文最多展示两行，悬停可读完整文本，详情展示完整内容；日期与时分秒、坐席名称与账号分行展示。详情列固定在右侧，横向滚动后仍可打开和关闭详情。</p><p>默认展示任务编码、发送手机、引用模板名称、发送状态、发送坐席账号五项常用条件。点击更多筛选展开创建时间、发送时间及短信内容关键字。展开和收起保留填写值，查询／重置与常用条件同行，位于右侧；更多筛选入口放在下方分隔线后，高级条件在入口下方展开。修改条件不立即改变结果，点击查询后按全部已填写条件取交集；重置清空全部条件并恢复全部记录。</p><p>两个日期范围默认留空表示不限，支持仅填开始或结束日期，起止日期均包含当天。开始晚于结束时提示错误并保留上次查询结果。短信正文关键字只匹配正文。模板、发送状态和坐席按字段匹配，任务编码支持包含查询。自动历史样例支持脱敏号码的可见片段查询；人工新记录支持完整接收手机号及片段查询。正式服务的查询权限与全量检索待接入。</p></details><div class="release-doc-links"><a href="DccLead_功能说明.html#sms-records-filters" target="_blank" rel="noopener">现行筛选规则与验收 ↗</a> · <a href="DccLead_版本日志.html#v32-release-R6" target="_blank" rel="noopener">版本记录 ↗</a> · <a href="../../../DccLead.html?prototypePage=sms-records#dcc-prototype" target="_blank" rel="noopener">打开原型：短信记录 ↗</a></div></div>
+ </pre><details class="interaction-notes"><summary>补充规则说明</summary><p>四项列表操作使用培育线索的下拉箭头、悬停与聚焦样式。导出当前筛选与排序后的已选字段为CSV；排序立即生效；字段显示勾选即时生效，至少保留一个字段，点击外部或Escape关闭。发送详情按基本信息、正文、时间分组，复制真实写入剪贴板；无客户回复数据，相关展示、筛选、排序与导出已移除。</p><p>列表采用常规字重、统一行间距与浅色状态标签。短信正文最多展示两行，悬停可读完整文本，详情展示完整内容；日期与时分秒、坐席名称与账号分行展示。详情列固定在右侧，横向滚动后仍可打开和关闭详情。</p><p>默认展示任务编码、发送手机、引用模板名称、发送状态、发送坐席账号五项常用条件。点击更多筛选展开创建时间、发送时间及短信内容关键字。展开和收起保留填写值，查询／重置与常用条件同行，位于右侧；更多筛选入口放在下方分隔线后，高级条件在入口下方展开。修改条件不立即改变结果，点击查询后按全部已填写条件取交集；重置清空全部条件并恢复全部记录。</p><p>两个日期范围默认留空表示不限，支持仅填开始或结束日期，起止日期均包含当天。开始晚于结束时提示错误并保留上次查询结果。短信正文关键字只匹配正文。模板、发送状态和坐席按字段匹配，任务编码支持包含查询。自动历史样例支持脱敏号码的可见片段查询；人工新记录支持完整接收手机号及片段查询。正式服务的查询权限与全量检索待接入。</p></details><div class="release-doc-links"><a href="DccLead_功能说明.html?v=20261210-nev330#sms-records-filters" target="_blank" rel="noopener">现行筛选规则与验收 ↗</a> · <a href="DccLead_版本日志.html?v=20261210-nev330#v32-release-R6" target="_blank" rel="noopener">版本记录 ↗</a> · <a href="../../../DccLead.html?prototypePage=sms-records#dcc-prototype" target="_blank" rel="noopener">打开原型：短信记录 ↗</a></div></div>
 <div id="interaction-hqreport-01" class="chart-card" data-page="hqreport" data-op="hqreport-01">
   <h2><span class="card-index">01</span>初始预评分筛选查询<span class="page-badge">总部培育报表</span></h2>
   <div class="param-box">
     <strong>接口入参（根据交互推导）：</strong>页签(tab：callTaskDetail / aiCallTaskDetail), 初始预评分(initScore：区间「0~50」/ 大于等于「>=60」/ 小于等于「<=50」/ 精确值「50」，或前端解析后的 minScore + maxScore), 任务编码(keyword), 客户姓名(customerName), 联系电话(phone), 意向车系(seriesCode), 更新时间起止(startDate / endDate), 页码(page), 每页条数(pageSize)【待确认：接口地址】<br>
     <strong>接口出参（根据交互推导）：</strong>明细列表[{任务编码, …, 初始意向级别, 初始预评分(initScore), 最新意向级别, …}], 总数(total)
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-6" target="_blank" rel="noopener">v2.6 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-6" target="_blank" rel="noopener">v2.6 ↗</a></div><pre class="mermaid">
 flowchart TD
   A1["切至「人工外呼任务明细」或「AI外呼任务明细」页签"] --> A2["渲染筛选区与当前页签的明细列表"]
   A2 --> A3["在「初始预评分」输入框录入分值或区间，如 0分~50分"]
@@ -4599,11 +4606,11 @@ flowchart TD
 
 <div id="interaction-hqreport-02" class="chart-card" data-page="hqreport" data-op="hqreport-02">
   <h2><span class="card-index">02</span>人工外呼任务明细列表<span class="page-badge">总部培育报表</span></h2>
-  <div class="param-box">
+  <p>入口为“统计报表 → 总部培育报表”，包含人工外呼任务明细、AI外呼任务明细、试驾明细、留资未满明细与短信记录。人工与AI明细提供业务来源“常规培育／抖音掩码留资”，按所选来源切换筛选、字段及详情，不将两类来源混为同一数据集。它与“人工坐席工单”的普通工单列表及“掩码留资监控”的即时预警各有用途。 人工掩码明细可按原线索、任务与平台明文回传状态查询，查看逐次回访、候选号、平台回传、当前采用号码及下发结果。AI掩码明细另展示供应商接单、外呼执行、核验、重推、到期与停拨状态；详情保留AI来源及交接追溯。进入详情再返回时保留业务来源与筛选。导出遵循当前来源及页签权限：常规人工明细按筛选导出，掩码人工明细仅查询并隐藏导出；不能套用任务分配的CSV导出规则。</p><div class="param-box">
     <strong>接口入参（根据交互推导）：</strong>页签(tab=callTaskDetail), 初始预评分(initScore), 其余筛选条件同上【待确认：接口地址】<br>
     <strong>接口出参（根据交互推导）：</strong>39 列明细列表[{序号, 任务编码(taskCode), 线索编码(clueCode), 线索R渠道(rChannel), 客户姓名(custName), 联系电话(phone), 意向车系(series), 最新留资车系(latestSeries), 跟进状态(followStatus), 跟进次数(followCount), 任务类型(taskType), 初始线索状态(initialClueStatus), 初始意向级别(initialLevel), 初始预评分(initScore), 智能体评级(agentRating), 分配类型, 分配时间, 坐席账号, 分配规则, 最新回访结果, 最新接触状态, 最新意向级别, 最新线索结果原因, 计划下次回访时间, 接收时间, 最新跟进时间, 是否逾期, 超期状态, 及时首触, 人工手动下发, 人工手动下发更新时间, 人工外呼无人接通场景, 推送到预外呼状态, 试驾排程, 初始线索来源, 是否留资未满, 新任务类型, 任务异常原因, 操作}], 总数(total)
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-6" target="_blank" rel="noopener">v2.6 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_%E7%89%88%E6%9C%AC%E6%97%A5%E5%BF%97.html?v=20261210-nev330#version-2-6" target="_blank" rel="noopener">v2.6 ↗</a></div><pre class="mermaid">
 flowchart TD
   A["切换至人工外呼任务明细"] --&gt; B["按筛选条件加载列表及记录总数"]
   B --&gt; C["在初始预评分后展示智能体评级列"]
@@ -4621,7 +4628,7 @@ flowchart TD
     <strong>接口入参（根据交互推导）：</strong>页签(tab=aiCallTaskDetail), 初始预评分(initScore), 其余筛选条件同上【待确认：接口地址】<br>
     <strong>接口出参（根据交互推导）：</strong>29 列明细列表[{序号, 回访工单编码(taskCode), 意向车系(intentSeries), 意向专营店, 最新线索状态, 最新意向级别(latestLevel), 初始预评分(initScore), SMARTCODE, 首次线索状态, 首次意向级别, 首次线索来源, 培育沟通方式, 外呼类型, 同步外呼系统状态, 同步外呼系统时间, 人工客服外呼编码, AI智能外呼编码, AI外呼通话ID, 更新时间, 是否逾期, 超期状态, 及时首触, 人工手动下发, 人工手动下发更新时间, 人工外呼无人接通场景, 初始线索来源, 是否留资未满, 线索来源平台, 操作}], 指标条{总AI外呼任务, 外呼接通率, 高意向转化数, 平均交互轮次, 成功邀约到店}
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-6" target="_blank" rel="noopener">v2.6 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-6" target="_blank" rel="noopener">v2.6 ↗</a></div><pre class="mermaid">
 flowchart TD
   A1["切至「AI外呼任务明细」页签"] --> A2["渲染 5 项 AI外呼指标条与 29 列表头（第 7 列为初始预评分）"]
   A2 --> A3["逐行渲染：初始预评分取值 → 「{分值}分」蓝色加粗；无值 → 「—」"]
@@ -4641,7 +4648,7 @@ flowchart TD
     <strong>接口入参（根据交互推导）：</strong>任务编码(taskCode，必填), 类型(type=manual)【待确认：接口地址】<br>
     <strong>接口出参（根据交互推导）：</strong>{任务详情分组字段（接收时间 / 跟进状态 / 跟进次数 / 最新跟进时间 / 计划下次回访时间 / 是否逾期 / 最新回访结果 / 最新线索结果原因 / 初始意向级别 / 初始预评分(initScore) / 最新意向级别 / 线索R渠道 / 媒体名称 / 大项目名 / 初始线索状态 / 人工手动下发 / 人工手动下发更新时间 / 人工外呼无人接通场景 / 推送到预外呼状态 / 试驾排程试点线索 / 新任务类型 / 任务异常原因 / 培育次数-AI / 培育次数-人工）, 后续分组（沟通纪要 / 回访记录等）}
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-6" target="_blank" rel="noopener">v2.6 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-6" target="_blank" rel="noopener">v2.6 ↗</a></div><pre class="mermaid">
 flowchart TD
   A1["点击列表行内任务编码"] --> A2["打开人工外呼工单详情页（面包屑 … / 人工外呼任务明细 / {任务编码}）"]
   A2 --> A3["渲染「任务详情」3 列网格，初始预评分紧随「初始意向级别」之后"]
@@ -4664,7 +4671,7 @@ flowchart TD
     <strong>接口入参（根据交互推导）：</strong>回访工单编码 / AI任务编码(taskCode，必填), 类型(type=ai)【待确认：接口地址】<br>
     <strong>接口出参（根据交互推导）：</strong>{线索记录分组（AI任务编码 / 培育线索编码 / 线索R渠道 / 客户姓名 / 联系电话 / 意向车系 / 最新留资车系 / 初始线索状态 / 初始意向级别 / 初始预评分(initScore) / 最新意向级别 / 线索来源 / 信息是否未满）, AI外呼与执行记录分组（机器人账号引擎 / AI外呼结果 / 挂断原因 / 拨打次数 / 交互轮次 / 通话时长 / 计划拨打时间 / 实际拨打时间 / 最新跟进时间）}
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-6" target="_blank" rel="noopener">v2.6 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-6" target="_blank" rel="noopener">v2.6 ↗</a></div><pre class="mermaid">
 flowchart TD
   A1["点击列表行内回访工单编码"] --> A2["打开 AI外呼工单详情抽屉，默认选中「详情」页签"]
   A2 --> A3["渲染「1. 线索记录」3 列网格，初始预评分紧随「初始意向级别」之后"]
@@ -4686,7 +4693,7 @@ flowchart TD
     <strong>导出范围</strong>　人工外呼任务明细当前筛选命中的全部页。原型下载 XLS，包含 38 个数据列，智能体评级与列表取值一致。<br>
     <strong>其他页签</strong>　沿用各自导出入口，原型仅演示提示。
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-6" target="_blank" rel="noopener">v2.6 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-6" target="_blank" rel="noopener">v2.6 ↗</a></div><pre class="mermaid">
 flowchart TD
   A["在人工外呼任务明细点击列表工具栏的导出数据"] --&gt; B["按当前筛选获取全部命中记录"]
   B --&gt; C{"存在可导出数据？"}
@@ -4728,7 +4735,7 @@ flowchart TD
   H --&gt;|是| J["保存并刷新页头状态，后续操作按新规则处理"]
   </pre>
 </div>
-<div id="interaction-dealer-blacklist-export" class="chart-card" data-page="dealer-blacklist" data-op="dealer-blacklist-export"><h2><span class="card-index">01</span>底表导出<span class="page-badge">经销商黑名单</span></h2><div class="param-box"><strong>入口：</strong>培育策略 → 黑白名单配置 → 经销商黑名单。<br><strong>输入：</strong>当前主键ID／经销商筛选条件；经销商主数据和当前黑名单记录。<br><strong>结果：</strong>18列 CSV，包含大区、小区、省份、城市、添加原因；未命中时不下载。</div><div class="release-doc-links"><a href="DccLead_版本日志.html#v34-release-R1">V34-R1</a> · <a href="DccLead_功能说明.html#dealer-blacklist-export-rules">字段与验收</a> · <a href="DccLead_功能点清单.html#feature-v34-r1">功能清单</a></div><pre class="mermaid">flowchart TD
+<div id="interaction-dealer-blacklist-export" class="chart-card" data-page="dealer-blacklist" data-op="dealer-blacklist-export"><h2><span class="card-index">01</span>底表导出<span class="page-badge">经销商黑名单</span></h2><div class="param-box"><strong>入口：</strong>培育策略 → 黑白名单配置 → 经销商黑名单。<br><strong>输入：</strong>当前主键ID／经销商筛选条件；经销商主数据和当前黑名单记录。<br><strong>结果：</strong>18列 CSV，包含大区、小区、省份、城市、添加原因；未命中时不下载。</div><div class="release-doc-links"><a href="DccLead_版本日志.html?v=20261210-nev330#v34-release-R1">V34-R1</a> · <a href="DccLead_功能说明.html?v=20261210-nev330#dealer-blacklist-export-rules">字段与验收</a> · <a href="DccLead_功能点清单.html?v=20261210-nev330#feature-v34-r1">功能清单</a></div><pre class="mermaid">flowchart TD
  A["输入主键ID或选择经销商"] --> B["列表显示筛选结果"]
  B --> C["点击导出数据：读取全部匹配记录"]
  C --> D{"有可导出记录？"}
@@ -4744,7 +4751,7 @@ flowchart TD
     <strong>接口入参（根据交互推导）：</strong>关键字(keyword，匹配经销商名称或编码), 状态(status：启用/停用/未生效/已过期，空为全部), 页码(page), 每页条数(pageSize：5/10/20/50，默认 10)【待确认：接口地址】<br>
     <strong>接口出参（根据交互推导）：</strong>白名单列表[{经销商名称(dealerName), 经销商编码(dealerCode), 有效开始时间(startAt), 有效结束时间(endAt), 状态(effectiveStatus), 创建时间(createdAt)}], 汇总卡{白名单经销商总数(total), 当前生效(activeCount), 已停用(disabledCount), 今日新增(todayAddedCount)}, 总数(total)
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-5" target="_blank" rel="noopener">v2.5 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-5" target="_blank" rel="noopener">v2.5 ↗</a></div><pre class="mermaid">
 flowchart TD
   A1["点击「经销商白名单」页签"] --> A2["加载 8 列列表与 4 张汇总卡（总数 / 当前生效 / 已停用 / 今日新增）"]
   A2 --> A3["输入关键字（名称或编码）或选择状态（启用 / 停用 / 未生效 / 已过期）"]
@@ -4768,7 +4775,7 @@ flowchart TD
     <strong>接口入参（根据表单字段推导）：</strong>经销商名称(dealerName，必填 ≤100 字), 经销商编码(dealerCode，必填 ≤50 字，全局唯一), 有效开始时间(startAt，必填 yyyy-MM-dd), 有效结束时间(endAt，必填 yyyy-MM-dd，不得早于 startAt)【待确认：接口地址】<br>
     <strong>接口出参（根据交互推导）：</strong>记录 ID(id), 启停标记(enabled，新增默认 true), 状态(effectiveStatus), 创建时间(createdAt)
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-5" target="_blank" rel="noopener">v2.5 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-5" target="_blank" rel="noopener">v2.5 ↗</a></div><pre class="mermaid">
 flowchart TD
   A1["点击工具栏「新增数据」"] --> A2["打开弹窗，标题「新增经销商白名单」"]
   A2 --> A3["填写经销商名称、经销商编码、有效开始时间、有效结束时间"]
@@ -4795,7 +4802,7 @@ flowchart TD
     <strong>接口入参（根据表单字段推导）：</strong>记录 ID(id，必填), 经销商名称(dealerName，必填 ≤100 字), 有效开始时间(startAt), 有效结束时间(endAt)（经销商编码编辑态只读，不参与提交）【待确认：接口地址】<br>
     <strong>接口出参（根据交互推导）：</strong>记录 ID(id), 经销商编码(dealerCode，不变), 状态(effectiveStatus), 更新时间(updatedAt)
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-5" target="_blank" rel="noopener">v2.5 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-5" target="_blank" rel="noopener">v2.5 ↗</a></div><pre class="mermaid">
 flowchart TD
   A1["列表操作列点击「编辑」"] --> A2["打开弹窗并回填当前值，经销商编码置灰只读"]
   A2 --> A3["修改经销商名称或有效期起止"]
@@ -4819,7 +4826,7 @@ flowchart TD
     <strong>接口入参（根据交互推导）：</strong>记录 ID(id，必填), 启停标记(enabled：true 启用 / false 停用)【待确认：接口地址】<br>
     <strong>接口出参（根据交互推导）：</strong>记录 ID(id), 启停标记(enabled), 状态(effectiveStatus，停用优先于有效期判定), 更新时间(updatedAt)
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-5" target="_blank" rel="noopener">v2.5 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-5" target="_blank" rel="noopener">v2.5 ↗</a></div><pre class="mermaid">
 flowchart TD
   A1["列表操作列点击「停用」或「启用」"] --> A2["调用启停接口切换该记录启停标记"]
   A2 --> D1{"接口是否成功?"}
@@ -4839,7 +4846,7 @@ flowchart TD
     <strong>接口入参（根据交互推导）：</strong>无入参 — 导出为全量数据，不携带当前筛选条件与分页【待确认：接口地址】<br>
     <strong>接口出参（根据交互推导）：</strong>文件流（.csv，UTF-8 带 BOM），列顺序为 经销商名称 / 经销商编码 / 有效开始时间 / 有效结束时间 / 状态 / 创建时间
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-5" target="_blank" rel="noopener">v2.5 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-5" target="_blank" rel="noopener">v2.5 ↗</a></div><pre class="mermaid">
 flowchart TD
   A1["点击工具栏「导出数据」"] --> D1{"是否存在可导出数据?"}
   D1 -->|否| A2["Toast「暂无可导出的白名单数据」，仅输出表头"]
@@ -4858,7 +4865,7 @@ flowchart TD
     <strong>接口入参（根据交互推导）：</strong>导入行数据(rows[{经销商名称, 经销商编码, 有效开始时间, 有效结束时间}]，仅提交校验通过行), 导入批次标识(fileName)【待确认：接口地址】<br>
     <strong>接口出参（根据交互推导）：</strong>成功条数(successCount), 失败条数(failedCount), 失败明细(failedRows[{经销商编码, 失败原因}])
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-5" target="_blank" rel="noopener">v2.5 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-5" target="_blank" rel="noopener">v2.5 ↗</a></div><pre class="mermaid">
 flowchart TD
   A1["点击工具栏「导入数据」"] --> A2["打开「导入经销商白名单」弹窗，进入 Step1 上传文件"]
   A2 --> A3["上传白名单文件（支持 CSV / TSV / 文本）"]
@@ -4883,7 +4890,7 @@ flowchart TD
     <strong>接口入参（根据交互推导）：</strong>无入参【待确认：接口地址】<br>
     <strong>接口出参（根据交互推导）：</strong>文件流（.csv），表头为 经销商名称 / 经销商编码 / 有效开始时间 / 有效结束时间，另附一行示例数据
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-5" target="_blank" rel="noopener">v2.5 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-5" target="_blank" rel="noopener">v2.5 ↗</a></div><pre class="mermaid">
 flowchart TD
   A1["在导入向导 Step1 点击「下载模板」"] --> D1{"下载是否成功?"}
   D1 -->|否| A2["提示「模板下载失败，请重试」，停留 Step1"]
@@ -4902,7 +4909,7 @@ flowchart TD
     <strong>接口入参（根据表单字段推导）：</strong>关键字(keyword：坐席账号/姓名/企微/e3sPlus 帐号), 状态(status), 技能值(skillValue 1–10), 所属团队(team), 页码(page), 每页条数(pageSize)【待确认：接口地址】<br>
     <strong>接口出参（根据表单字段推导）：</strong>坐席行[{坐席（名称+账号）, e3sPlus 帐号, 企微员工号, 所属团队, 技能值（含等级）, 任务接收量（最大/新任务最小）, 业绩评分, 状态}], 统计摘要{坐席总数, 在岗, 休息, 离岗人数, 平均评分}
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-3" target="_blank" rel="noopener">v2.3 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-3" target="_blank" rel="noopener">v2.3 ↗</a></div><pre class="mermaid">
 flowchart TD
   A1["进入任务排班 &gt; 坐席管理（默认子页面）"] --> A2["触发列表数据加载"]
   A2 --> A3["调用坐席列表查询接口"]
@@ -4941,23 +4948,23 @@ flowchart TD
 
 <div id="interaction-seat-mgmt-03" class="chart-card" data-page="seat-mgmt" data-op="seat-mgmt-03">
   <h2><span class="card-index">03</span>新增坐席（双栏穿梭）<span class="page-badge">任务排班 · 坐席管理</span></h2>
-  <div class="param-box">
+  <div id="interaction-ui-dialog"><h3>共用弹窗与校验</h3><p>弹窗打开后焦点进入弹窗；Tab／Shift+Tab 在当前弹窗内循环，关闭后回到触发位置。Esc、关闭与取消共用关闭逻辑。已修改表单关闭时显示未保存内容确认，可继续编辑或放弃；识别到原有保存操作时可保存并关闭，校验失败仍留在表单。候选坐席选择纳入修改判断，纯搜索不视为表单修改。此保护覆盖已接入的弹窗，不代表长页面表单已具备自动草稿持久化。 字段校验失败就近显示错误并将焦点定位到首个错误字段，修正后清除对应错误；无法对应字段的失败在表单内显示摘要。一般操作结果使用统一消息提示，删除及不可逆操作使用统一确认框；取消确认不执行操作，异步确认完成后才继续原流程。</p><p><a href="DccLead_%E5%8A%9F%E8%83%BD%E8%AF%B4%E6%98%8E.html?v=20261210-nev330#ui-experience-dialog">功能规格与验收</a></p></div><div class="param-box">
     <strong>接口入参（根据表单字段推导）：</strong>候选池查询(keyword)；新增提交：账号列表(accounts[]), 技能值(1–10 必填), 业绩评分(1–100 正整数必填), 当日任务最大接收量(正整数必填), 当日新任务最小接收量(正整数必填), 所属团队(必填), 状态【待确认：候选池来源/接口地址】<br>
     <strong>接口出参（根据表单字段推导）：</strong>success, 新建坐席数量(createdCount)
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-3" target="_blank" rel="noopener">v2.3 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_%E7%89%88%E6%9C%AC%E6%97%A5%E5%BF%97.html?v=20261210-nev330#version-2-3" target="_blank" rel="noopener">v2.3 ↗</a></div><pre class="mermaid">
 flowchart TD
-  A1["点击「＋ 新增坐席」"] --> A2["打开新增坐席弹窗 · 第 1 步 添加坐席账号（双栏穿梭）"]
-  A2 --> A3["左侧可选坐席账号：支持搜索与全选"]
-  A3 --> A4["点击 &gt; 移入右侧已选列表，右侧行可 × 移除"]
-  A4 --> D1{"已选账号为空?"}
-  D1 -->|是| A5["「下一步」置灰"]
-  D1 -->|否| A6["进入第 2 步 初始化账号配置（批量填写 6 项）"]
-  A6 --> A7["填写技能值 1–10 / 业绩评分 1–100 / 当日任务最大接收量 / 当日新任务最小接收量 / 所属团队 / 状态"]
-  A7 --> D2{"校验通过？（必填完整、评分为 1–100 正整数、最小接收量 ≤ 最大接收量）"}
-  D2 -->|否| A8["字段下方提示具体错误，阻断保存"]
-  D2 -->|是| A9["保存：为每个已选账号生成一条坐席记录"]
-  A9 --> A10["Toast「已成功新建 N 位坐席」，刷新列表与统计摘要"]
+  A1["点击「＋ 新增坐席」"] --&gt; A2["打开新增坐席弹窗 · 第 1 步 添加坐席账号（双栏穿梭）"]
+  A2 --&gt; A3["左侧可选坐席账号：支持搜索与全选"]
+  A3 --&gt; A4["点击 &gt; 移入右侧已选列表，右侧行可 × 移除"]
+  A4 --&gt; D1{"已选账号为空?"}
+  D1 --&gt;|是| A5["「下一步」置灰"]
+  D1 --&gt;|否| A6["进入第 2 步 初始化账号配置（批量填写 6 项）"]
+  A6 --&gt; A7["填写技能值 1–10 / 业绩评分 1–100 / 当日任务最大接收量 / 当日新任务最小接收量 / 所属团队 / 状态"]
+  A7 --&gt; D2{"校验通过？（必填完整、评分为 1–100 正整数、最小接收量 ≤ 最大接收量）"}
+  D2 --&gt;|否| A8["字段下方提示具体错误，阻断保存"]
+  D2 --&gt;|是| A9["保存：为每个已选账号生成一条坐席记录"]
+  A9 --&gt; A10["Toast「已成功新建 N 位坐席」，刷新列表与统计摘要"]
   </pre>
 </div>
 
@@ -4985,7 +4992,7 @@ flowchart TD
     <strong>接口入参（根据表单字段推导）：</strong>坐席ID列表(ids[]), 技能值, 业绩评分, 任务接收量, 所属团队, 状态（留空字段不覆盖原值）【待确认：接口地址】<br>
     <strong>接口出参（根据表单字段推导）：</strong>success, 更新数量(updatedCount)
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-3" target="_blank" rel="noopener">v2.3 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-3" target="_blank" rel="noopener">v2.3 ↗</a></div><pre class="mermaid">
 flowchart TD
   A1["勾选多行坐席"] --> D1{"未勾选任何行?"}
   D1 -->|是| A2["点击「批量修改」置灰或提示先选择坐席"]
@@ -5005,7 +5012,7 @@ flowchart TD
     <strong>接口入参（根据表单字段推导）：</strong>查询：帐号名称(account，可留空查全部)；保存：映射列表(mappings[{seatId, e3sPlusAccount}])【待确认：接口地址】<br>
     <strong>接口出参（根据表单字段推导）：</strong>查询：坐席行[{坐席账号, 坐席名称, e3sPlus 帐号}]；保存：success, updatedCount
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-3" target="_blank" rel="noopener">v2.3 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-3" target="_blank" rel="noopener">v2.3 ↗</a></div><pre class="mermaid">
 flowchart TD
   A1["点击「e3sPlus 帐号映射」"] --> A2["右侧抽屉打开，顶部按「帐号名称」下拉查询（可选具体坐席或留空查看全部）"]
   A2 --> A3["渲染 4 列表格：序号/坐席账号/坐席名称/e3sPlus 帐号"]
@@ -5022,7 +5029,7 @@ flowchart TD
     <strong>接口入参（根据表单字段推导）：</strong>启停：坐席ID(id), 状态(status)；删除：坐席ID(id)【待确认：接口地址】<br>
     <strong>接口出参（根据表单字段推导）：</strong>success, 最新状态(status)
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-3" target="_blank" rel="noopener">v2.3 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-3" target="_blank" rel="noopener">v2.3 ↗</a></div><pre class="mermaid">
 flowchart TD
   A1["操作列点击「停用 / 启用」"] --> A2["切换坐席状态（在岗按启用展示、休息/离岗按停用展示）"]
   A2 --> A3["状态标签即时切换，Toast 提示结果"]
@@ -5043,7 +5050,7 @@ flowchart TD
     <strong>接口入参（根据表单字段推导）：</strong>坐席ID(id), AliCti工号(aliCtiEmployeeId，选填，下拉选择不允许手工输入), 账号(account), 姓名(name)【待确认：接口地址-坐席保存与 AliCti 座席列表】<br>
     <strong>接口出参（根据表单字段推导）：</strong>保存结果(success), 列表列{alictiEmployeeId, aliCtiSeatName, aliCtiSeatStatus, aliCtiSeatType, aliCtiSeatIdentity}, 提示文案（Toast「该 AliCti 工号已被其他坐席关联，请重新选择未关联工号」）
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-7" target="_blank" rel="noopener">v2.7 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-7" target="_blank" rel="noopener">v2.7 ↗</a></div><pre class="mermaid">
 flowchart TD
   A1["打开新增 / 编辑坐席弹窗"] --> A2["渲染「AliCti工号」下拉（禁止手工输入，首项「请选择AliCti工号」）"]
   A2 --> A3["候选文案五段拼接：坐席姓名｜坐席工号｜坐席状态｜坐席类型｜坐席身份"]
@@ -5069,7 +5076,7 @@ flowchart TD
     <strong>接口入参（根据交互推导）：</strong>坐席ID(id), 坐席工号(employeeId，作为关联键), 租户(tenant), 关键字(keyword：账号 / 姓名 / AliCti工号 / 企微 / e3sPlus)【待确认：接口地址-云外呼座席列表与工号复核】<br>
     <strong>接口出参（根据交互推导）：</strong>复核结果{可用 / 已关联 / 已停用}, 列表列{aliCtiEmployeeId}, 提示文案（列表获取失败提示、已停用标注）
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-7" target="_blank" rel="noopener">v2.7 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-7" target="_blank" rel="noopener">v2.7 ↗</a></div><pre class="mermaid">
 flowchart TD
   A1["保存坐席的 AliCti 工号关联"] --> D1{"是否成功获取 AliCti 座席列表?"}
   D1 -->|"否"| A2["提示「AliCti 坐席列表获取失败，请稍后重试」，且不清空已填工号"]
@@ -5094,7 +5101,7 @@ flowchart TD
     <strong>接口入参（根据表单字段推导）：</strong>模板名称(keyword), 模板类型(type: 提醒/回访/营销/关怀), 状态(status)【待确认：接口地址】<br>
     <strong>接口出参（根据表单字段推导）：</strong>模板行[{#, 模板名称, 模板类型, 模板内容, 状态, 创建时间}], 统计摘要{模板总数, 启用, 停用}
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-3" target="_blank" rel="noopener">v2.3 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-3" target="_blank" rel="noopener">v2.3 ↗</a></div><pre class="mermaid">
 flowchart TD
   A1["进入任务排班 &gt; 短信模板"] --> A2["调用短信模板列表接口"]
   A2 --> A3["渲染 3 项统计摘要（模板总数/启用/停用）"]
@@ -5110,7 +5117,7 @@ flowchart TD
     <strong>接口入参（根据表单字段推导）：</strong>模板ID(id，编辑时), 模板名称(必填且唯一), 模板类型(必填：提醒短信/回访短信/营销短信/关怀短信), 状态(启用/停用), 模板内容(必填，仅支持 6 个指定变量)【待确认：接口地址】<br>
     <strong>接口出参（根据表单字段推导）：</strong>success, id
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-3" target="_blank" rel="noopener">v2.3 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-3" target="_blank" rel="noopener">v2.3 ↗</a></div><pre class="mermaid">
 flowchart TD
   A1["点击「新增模板」或操作列「编辑」"] --> A2["打开模板弹窗"]
   A2 --> A3["填写模板名称（必填）/ 模板类型（4 类）/ 状态（启用/停用）/ 模板内容（必填）"]
@@ -5131,7 +5138,7 @@ flowchart TD
     <strong>接口入参（根据表单字段推导）：</strong>模板内容(content)，允许变量：{name}{time}{address}{agent}{date}{event}<br>
     <strong>接口出参（根据表单字段推导）：</strong>校验结果(pass), 非法变量列表(invalidVars[])
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-3" target="_blank" rel="noopener">v2.3 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-3" target="_blank" rel="noopener">v2.3 ↗</a></div><pre class="mermaid">
 flowchart TD
   A1["模板内容输入框编辑"] --> A2["点选或手输插入 {变量}"]
   A2 --> A3["保存前解析内容中的全部 {变量}"]
@@ -5147,7 +5154,7 @@ flowchart TD
     <strong>接口入参（根据交互推导）：</strong>模板ID(id)，示例值：张三 / 2026-09-15 14:00 / XX汽车4S店 / 李顾问 / 9月20日 / 新品试驾会<br>
     <strong>接口出参（根据交互推导）：</strong>替换后短信正文（前端按示例值渲染）
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-3" target="_blank" rel="noopener">v2.3 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-3" target="_blank" rel="noopener">v2.3 ↗</a></div><pre class="mermaid">
 flowchart TD
   A1["操作列点击「预览」"] --> A2["打开短信预览弹窗"]
   A2 --> A3["模板内容按示例值替换变量（{name}=张三 / {time}=2026-09-15 14:00 / {address}=XX汽车4S店 / {agent}=李顾问 / {date}=9月20日 / {event}=新品试驾会）"]
@@ -5202,7 +5209,7 @@ flowchart TD
     <strong>接口入参（根据表单字段推导）：</strong>关键字(keyword), 状态(status)【待确认：接口地址】<br>
     <strong>接口出参（根据表单字段推导）：</strong>规则行[{优先级（序号徽标）, 规则名称, 规则描述, 匹配条件, 分配目标, 权重（进度条+百分比）, 状态, 操作}], 统计摘要{规则总数, 启用规则, 平均权重}
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-3" target="_blank" rel="noopener">v2.3 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-3" target="_blank" rel="noopener">v2.3 ↗</a></div><pre class="mermaid">
 flowchart TD
   A1["进入任务排班 &gt; 分配规则"] --> A2["调用分配规则列表接口"]
   A2 --> A3["渲染 3 项统计摘要（规则总数/启用规则/平均权重）"]
@@ -5218,7 +5225,7 @@ flowchart TD
     <strong>接口入参（根据表单字段推导）：</strong>规则ID(id，编辑时), 规则名称(必填), 优先级(必填), 规则描述, 匹配条件(必填), 分配目标(必填，6 项选 1), 分配权重(%), 状态【待确认：接口地址】<br>
     <strong>接口出参（根据表单字段推导）：</strong>success, id
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-3" target="_blank" rel="noopener">v2.3 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-3" target="_blank" rel="noopener">v2.3 ↗</a></div><pre class="mermaid">
 flowchart TD
   A1["点击「新增规则」或操作列「编辑」"] --> A2["打开规则弹窗"]
   A2 --> A3["填写规则名称 / 优先级 / 规则描述 / 匹配条件"]
@@ -5236,7 +5243,7 @@ flowchart TD
     <strong>接口入参（根据表单字段推导）：</strong>规则ID(id), 调整方向(上移/下移)，调整后优先级序列<br>
     <strong>接口出参（根据表单字段推导）：</strong>success, 重排后规则列表【待确认：接口地址】
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-3" target="_blank" rel="noopener">v2.3 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-3" target="_blank" rel="noopener">v2.3 ↗</a></div><pre class="mermaid">
 flowchart TD
   A1["操作列点击「上移 / 下移」"] --> D1{"边界校验（第 1 条禁用上移、末条禁用下移）"}
   D1 -->|越界| A2["按钮置灰不可点击"]
@@ -5269,7 +5276,7 @@ flowchart TD
     <strong>接口入参（根据交互推导）：</strong>规则ID(ruleId), 分配方式(assignMode: autoRule/supervisor)<br>
     <strong>接口出参（根据交互推导）：</strong>保存结果(success), 生效范围提示(msg)【待确认：接口地址】
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-4" target="_blank" rel="noopener">v2.4 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-4" target="_blank" rel="noopener">v2.4 ↗</a></div><pre class="mermaid">
 flowchart TD
   A1["打开分配规则新增/编辑弹窗"] --> A2["配置「AI 未履约试驾回访任务」分配方式"]
   A2 --> D1{"选择分配方式?"}
@@ -5290,7 +5297,7 @@ flowchart TD
     <strong>接口入参（根据表单字段推导）：</strong>值班月份(month: YYYY-MM，默认当月), 坐席账号(account，可空=全部非离岗坐席)【待确认：接口地址】<br>
     <strong>接口出参（根据表单字段推导）：</strong>排班数据{坐席账号: {日期: 班次}}, 班次类型[{早班 09:00–18:00, 中班 12:00–21:00, 晚班 14:00–23:00, 休息}], 当月自然日天数
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-3" target="_blank" rel="noopener">v2.3 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-3" target="_blank" rel="noopener">v2.3 ↗</a></div><pre class="mermaid">
 flowchart TD
   A1["进入任务排班 &gt; 排班管理（默认当月）"] --> A2["渲染 5 项统计摘要（值班月份/应排班天数/早班/中班/晚班时段）"]
   A2 --> A3["渲染筛选行（值班月份 + 坐席账号 + 查询）与工具栏（班次管理/导入排班/导出排班）"]
@@ -5309,7 +5316,7 @@ flowchart TD
     <strong>接口入参（根据交互推导）：</strong>前端内存操作：坐席账号(account), 日期(day), 当前班次(shift)<br>
     <strong>接口出参（根据交互推导）：</strong>无（保存时统一提交，见「排班保存」）
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-3" target="_blank" rel="noopener">v2.3 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-3" target="_blank" rel="noopener">v2.3 ↗</a></div><pre class="mermaid">
 flowchart TD
   A1["点击任意日期单元格"] --> A2["班次按「早班 → 中班 → 晚班 → 休息」循环切换"]
   A2 --> A3["单元格色块即时重绘为新班次"]
@@ -5324,7 +5331,7 @@ flowchart TD
     <strong>接口入参（根据表单字段推导）：</strong>值班月份(month: YYYY-MM), 排班数据(schedule{坐席账号: {日期: 班次}})【待确认：接口地址】<br>
     <strong>接口出参（根据表单字段推导）：</strong>success, 保存排班条数
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-3" target="_blank" rel="noopener">v2.3 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-3" target="_blank" rel="noopener">v2.3 ↗</a></div><pre class="mermaid">
 flowchart TD
   A1["完成班次调整后点击「保存」"] --> D1{"月份与排班数据合法?"}
   D1 -->|否| A2["阻断并提示具体错误"]
@@ -5339,7 +5346,7 @@ flowchart TD
     <strong>接口入参（根据表单字段推导）：</strong>班次列表(shiftTypes[{班次名称, 时段}])【待确认：接口地址】<br>
     <strong>接口出参（根据表单字段推导）：</strong>success, 最新班次类型列表（图例与色块同步刷新）
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-3" target="_blank" rel="noopener">v2.3 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-3" target="_blank" rel="noopener">v2.3 ↗</a></div><pre class="mermaid">
 flowchart TD
   A1["点击「班次管理」"] --> A2["打开班次管理弹窗"]
   A2 --> A3["维护班次名称与时段（早班 09:00–18:00 / 中班 12:00–21:00 / 晚班 14:00–23:00 / 休息）"]
@@ -5353,7 +5360,7 @@ flowchart TD
     <strong>接口入参（根据表单字段推导）：</strong>导入：值班月份(month), 模板文件(按模板填写)；导出：值班月份(month)【待确认：接口地址】<br>
     <strong>接口出参（根据表单字段推导）：</strong>导入：解析结果（成功/失败条数）；导出：当月排班表文件
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-3" target="_blank" rel="noopener">v2.3 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-3" target="_blank" rel="noopener">v2.3 ↗</a></div><pre class="mermaid">
 flowchart TD
   A1["点击「导入排班」"] --> A2["下载模板并按模板填写批量排班"]
   A2 --> A3["上传解析并写入当月排班"]
@@ -5371,7 +5378,7 @@ flowchart TD
     <strong>接口入参（根据交互推导）：</strong>队列(queue: 待处理/推送异常/今日已处理), 回访工单编码(callbackCode), 客户姓名(customerName), 试驾专营店(dealer), 预约来源(channel), NEV推送状态(nevStatus), 页码(page), 每页条数(pageSize)<br>
     <strong>接口出参（根据交互推导）：</strong>预约记录列表[{预约单号(bookingNo), 预约来源(channel), 培育任务编码(taskCode), 回访工单编码(callbackCode), 培育线索编码(leadCode), 客户信息(customer), 试驾信息(testDrive), DCC处理结果(dccResult), 试驾排程编码(scheduleCode), NEV推送状态(nevStatus)}], 各队列计数(counters), 总数(total)【待确认：接口地址】
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-4" target="_blank" rel="noopener">v2.4 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-4" target="_blank" rel="noopener">v2.4 ↗</a></div><pre class="mermaid">
 flowchart TD
   A1["进入中台推送监控，默认待处理队列"] --> A2["点击队列页签：待处理 / 推送异常 / 今日已处理"]
   A2 --> A3["清空 NEV 状态筛选并回到第 1 页"]
@@ -5394,7 +5401,7 @@ flowchart TD
     <strong>接口入参（根据交互推导）：</strong>预约记录ID(bookingId) 或 回访工单编码(callbackCode)<br>
     <strong>接口出参（根据交互推导）：</strong>编码追溯链(leadCode/taskCode/callbackCode/bookingNo/scheduleCode), 外呼结果标签(resultTag), 建单坐席(agent), 客户与试驾信息(customer/testDrive), AI外呼录音摘要或坐席沟通纪要(transcript), DCC处理结果(dccResult), NEV推送状态(nevStatus), 最近处理时间(updatedAt)【待确认：接口地址】
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-4" target="_blank" rel="noopener">v2.4 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-4" target="_blank" rel="noopener">v2.4 ↗</a></div><pre class="mermaid">
 flowchart TD
   A1["列表点击「查看」或跨页面按回访工单编码唤起"] --> A2["进入预约详情页（编码追溯与来源 / 确认的试驾信息 / DCC 与 NEV 处理状态）"]
   A2 --> D1{"接口返回成功?"}
@@ -5412,7 +5419,7 @@ flowchart TD
     <strong>接口入参（根据交互推导）：</strong>预约记录ID(bookingId)<br>
     <strong>接口出参（根据交互推导）：</strong>重试结果(retryResult), 预约单号(bookingNo), 试驾排程编码(scheduleCode), 最近处理时间(updatedAt)【待确认：接口地址】
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-4" target="_blank" rel="noopener">v2.4 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-4" target="_blank" rel="noopener">v2.4 ↗</a></div><pre class="mermaid">
 flowchart TD
   A1["在推送异常队列或详情页点击「重试推送」"] --> D1{"NEV 状态为待重试/推送超时/推送失败?"}
   D1 -->|否| A2["按钮不可见或置灰"]
@@ -5432,7 +5439,7 @@ flowchart TD
     <strong>接口入参（根据交互推导）：</strong>预约单号(bookingNo), 预约来源渠道(accessChannel), 试驾履约状态(driveStatus), 客户姓名(customerName), 联系电话(phone), 预约车系(seriesCode), 高级筛选 25 项, 排序(sortField/sortDirection), 分页(page/pageSize)<br>
     <strong>接口出参（根据交互推导）：</strong>工单明细列表（基础信息/排程记录/履约与取消/门店跟进/总部外呼/系统链路/任务分配 七组字段）, 总数(total)；原型导出为 CSV【待确认：接口地址】
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-4" target="_blank" rel="noopener">v2.4 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-4" target="_blank" rel="noopener">v2.4 ↗</a></div><pre class="mermaid">
 flowchart TD
   A1["进入试驾排程工单"] --> A2["填写首行 6 项关键字段或展开「更多筛选」填写 25 项高级字段"]
   A2 --> A3["点击「查询」"]
@@ -5451,7 +5458,7 @@ flowchart TD
     <strong>接口入参（根据交互推导）：</strong>视图(fieldView: core/all), 分组锚点(groupId), 排序字段(sortField: bookingDate/scheduleSubmitTime/statusUpdateTime), 排序方向(sortDirection), 字段显隐配置(fieldSelection)<br>
     <strong>接口出参（根据交互推导）：</strong>排序后的工单列表（复用列表查询接口）
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-4" target="_blank" rel="noopener">v2.4 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-4" target="_blank" rel="noopener">v2.4 ↗</a></div><pre class="mermaid">
 flowchart TD
   A1["默认展示核心列表（右侧固定操作列）"] --> A2["点击分组锚点 ①~⑦ 横向滚动定位"]
   A2 --> A3["点击「全部字段」展开七组全量列"]
@@ -5468,7 +5475,7 @@ flowchart TD
     <strong>接口入参（根据交互推导）：</strong>预约单号(bookingNo) 或 试驾排程编码(testDriveCode)<br>
     <strong>接口出参（根据交互推导）：</strong>六组全量字段, 分派路径(assignPath: 原人直派/分配规则引擎/人工分配池), 责任人(assignee), 回访工单信息【待确认：接口地址】
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-4" target="_blank" rel="noopener">v2.4 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-4" target="_blank" rel="noopener">v2.4 ↗</a></div><pre class="mermaid">
 flowchart TD
   A1["点击明细行进入工单详情"] --> A2["标题取预约单号（缺失时取试驾排程编码）"]
   A2 --> D1{"接口返回成功?"}
@@ -5604,27 +5611,27 @@ flowchart TD
   <h2><span class="card-index">06</span>员工维度报告筛选<span class="page-badge">员工维度报告</span></h2>
   <p id="employee-metrics-interaction">先按任务生成时间和其他维度确定任务范围。意向客户量取截至所选结束时间的最新一条回访记录，仅H/A/B计入，C、空值及无回访记录不计入；意向客户占比=意向客户量/外呼任务量。≥10s通话接通量使用所选区间内的已接通通话，任意一通≥10秒即计入，恰好10秒计入，多通时长不累加，按任务编码去重；接通率=该数量/外呼任务量，分母为0展示“—”。结束时间之后的通话与回访均不参与这三项指标计算。新增两列位于接通任务率之后，点击表头切换排序；点击“导出明细CSV”按当前筛选及排序下载全部员工行。</p>
   <div class="param-box">
-    <strong>接口入参（根据交互推导）：</strong>日期范围(dateRange: startDate~endDate，最大区间 30 天、可查询 1 年内数据), 时段(hours[]: 小时粒度可多选), R渠道(channel), 媒体名称(media), 落地平台(platform), 车系(vehicle: NEV), 小组(group，与坐席多选互斥), 坐席名称(agents[], 可多选，与小组互斥), 是否回流线索(isReflux), 是否留资未满(isUnderfilled)<br>
+    <strong>接口入参（根据交互推导）：</strong>日期范围(dateRange: startDate~endDate，最大区间 30 天、可查询 1 年内数据), 时段(startHour, endHour: 起止小时区间), R渠道(channel), 媒体名称(media), 落地平台(platform), 车系(vehicle: NEV), 小组(group，与坐席多选互斥), 坐席名称(agents[], 可多选，与小组互斥), 是否回流线索(isReflux), 是否留资未满(isUnderfilled)<br>
     <strong>接口出参（根据交互推导）：</strong>核心指标卡 7 张（含环比：与上一同等长度周期差值%）{外呼任务量, 继续跟进任务量, 接通率, 下发率, 排程率, 试驾率(T+1), 企微添加率(T+1)}, 过程概览图表 9 张{每日执行趋势, 小组对比, 转化漏斗(T+1), 最新回访结果分布, 时段分布, 员工排行·排程量, 有效外呼率与意向下发率, 外呼加微表现(T+1), 企微好友沉淀(T+1)}, 新增任务·继续跟进任务（指标 A）, 过程指标（首触时效 / 通话指标 B·C·D·E / 客户分层与下发）, 后端转化（T+1）, 员工明细晾晒表 25 列{排名, 坐席(名称+ID), 小组, 线索量, 外呼任务量, 已分配任务量, 接通任务量, 接通任务率, ≥10s通话接通量, ≥10s通话接通率, 有效外呼率(60s), 外呼加微量, 外呼加微率, 继续跟进任务量, 已处理量, 平均跟进次数, 意向客户量, 意向客户占比, 下发量合计, 排程量, 试驾量, 订单量, 锁单量, 成交量, 人日均接通时长(h)}（导出 CSV 26 列）, 筛选命中摘要行【待确认：接口地址】
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-0" target="_blank" rel="noopener">v2.0 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_%E7%89%88%E6%9C%AC%E6%97%A5%E5%BF%97.html?v=20261210-nev330#version-2-0" target="_blank" rel="noopener">v2.0 ↗</a></div><pre class="mermaid">
 flowchart TD
-  A1["报告 Tab 切换至「员工维度报告」"] --> A2["以独立嵌入页面承载报告：筛选/图表/悬停/排序/导出逻辑与运营《员工晾晒看板》一致，外层保留 DCC 页签与视觉容器"]
-  A2 --> A3["渲染筛选区：日期范围 + 时段（小时粒度可多选）+ 8 个维度控件，共 10 项筛选"]
-  A3 --> A4["选择日期 / 时段（可勾选 9·10·11 点等离散小时）/ 渠道 / 媒体 / 平台 / 车系 / 小组 / 坐席 / 回流 / 留资未满；坐席多选与小组筛选互斥（选坐席清空小组，选小组则禁用坐席控件并提示「已按小组筛选」）"]
-  A4 --> A5["点击「应用筛选」"]
-  A5 --> D1{"结束时间早于开始时间?"}
-  D1 -->|是| A6["阻断查询并提示时间范围不合法"]
-  D1 -->|否| A7["刷新核心指标卡（7 张，含环比）与各板块"]
-  A7 --> A8["过程概览图表区（9 张）：每日执行趋势（柱任务量 + 3 线：当日跟进率·20 分钟及时首触率·接通率）/ 小组对比（任务量·排程量·接通率·排程率）/ 转化漏斗（T+1）/ 最新回访结果分布 / 时段分布（含「09 时 = 09:00–09:59」定义）/ 员工排行·排程量 / 有效外呼率与意向下发率（含 &lt;30s 档）/ 外呼加微表现（T+1）/ 企微好友沉淀（T+1）"]
-  A8 --> A9["新增任务 · 继续跟进任务（指标 A）→ 过程指标：首触时效 / 通话指标（30·60·90 秒）/ 客户分层与下发；对应卡片底部内嵌对账恒等式 1 / 2 / 3 实时校验"]
-  A9 --> A10["后端转化（指标 F · T+1）"]
-  A10 --> M1["按任务生成时间筛选；最新意向取截至结束时间H/A/B；区间内任意单通≥10秒按任务去重"]
-  M1 --> A11["员工明细（晾晒表）25 列，支持表头排序与一键导出明细 CSV（22 列）"]
-  A11 --> A12["口径与时效就近标注：各区块标题展示指标编号（A～F / 企微指标）与「实时 / 当日数据」「T+1 数据」标签"]
-  A12 --> A13["点击「重置」恢复默认筛选并重新渲染"]
+  A1["报告 Tab 切换至「员工维度报告」"] --&gt; A2["以独立嵌入页面承载报告：筛选/图表/悬停/排序/导出逻辑与运营《员工晾晒看板》一致，外层保留 DCC 页签与视觉容器"]
+  A2 --&gt; A3["常用区显示日期、起止小时、应用及重置；更多筛选维度折叠展示。筛选包含日期范围 + 时段（开始小时至结束小时）+ 8 个维度控件，共 10 项筛选"]
+  A3 --&gt; A4["选择日期 / 时段（起止小时区间）/ 渠道 / 媒体 / 平台 / 车系 / 小组 / 坐席 / 回流 / 留资未满；坐席多选与小组筛选互斥（选坐席清空小组，选小组则禁用坐席控件并提示「已按小组筛选」）"]
+  A4 --&gt; A5["点击「应用筛选」"]
+  A5 --&gt; D1{"结束时间早于开始时间?"}
+  D1 --&gt;|是| A6["阻断查询并提示时间范围不合法"]
+  D1 --&gt;|否| A7["先展示核心指标卡（7 张，含环比），再展示趋势导航与各板块"]
+  A7 --&gt; A8["过程概览图表区（9 张）：每日执行趋势（柱任务量 + 3 线：当日跟进率·20 分钟及时首触率·接通率）/ 小组对比（任务量·排程量·接通率·排程率）/ 转化漏斗（T+1）/ 最新回访结果分布 / 时段分布（含「09 时 = 09:00–09:59」定义）/ 员工排行·排程量 / 有效外呼率与意向下发率（含 &lt;30s 档）/ 外呼加微表现（T+1）/ 企微好友沉淀（T+1）"]
+  A8 --&gt; A9["新增任务 · 继续跟进任务（指标 A）→ 过程指标：首触时效 / 通话指标（30·60·90 秒）/ 客户分层与下发；对应卡片底部内嵌对账恒等式 1 / 2 / 3 实时校验"]
+  A9 --&gt; A10["后端转化（指标 F · T+1）"]
+  A10 --&gt; M1["按任务生成时间筛选；最新意向取截至结束时间H/A/B；区间内任意单通≥10秒按任务去重"]
+  M1 --&gt; A11["员工明细（晾晒表）25 列，支持表头排序与一键导出明细 CSV（22 列）"]
+  A11 --&gt; A12["口径与时效就近标注：各区块标题展示指标编号（A～F / 企微指标）与「实时 / 当日数据」「T+1 数据」标签"]
+  A12 --&gt; A13["点击「重置」恢复默认筛选并重新渲染"]
   </pre>
-</div>
+<div id="interaction-nev330"><h3>员工明细：战败指标查看、排序与导出</h3><p>应用日期、起止小时及员工等条件后，在下发量合计后依次查看战败线索量、战败线索率。表头悬停查看任务去重、截止时点和分母；点击表头按数值切换排序，再点击原导出入口下载同筛选、同顺序的CSV。分母为0的率显示“—”，横向滚动查看新列及原有后续列。</p><p><a href="DccLead_%E5%8A%9F%E8%83%BD%E8%AF%B4%E6%98%8E.html?v=20261210-nev330#employee-defeated-metrics">指标规则与验收</a> · <a href="../../../DccLead.html?prototypePage=employee-dimension#dcc-prototype" target="_blank" rel="noopener">打开员工维度报告</a></p></div></div>
 
 <div class="chart-card" data-page="zykb" data-op="zykb-07">
   <h2><span class="card-index">07</span>坐席与小组映射<span class="page-badge">报表配置</span></h2>
@@ -5684,7 +5691,7 @@ flowchart TD
     <strong>接口入参（根据交互推导）：</strong>无（静态文案，按 Tab 切换）<br>
     <strong>接口出参（根据交互推导）：</strong>按「业绩晾晒报告 / 留资未满报告」双 Tab 的口径条目与数据来源说明；依据《时段业绩看板指标说明》《留资未满业绩报告指标说明》生成。员工维度报告口径不在本模块内：v2.0 由该报告页底部「指标编号与数据源 / 对账恒等式 / 关键术语 / 枚举冻结清单」承载，<strong>v2.0 起改为就近标注于各区块标题并取消底部口径区</strong>，依据《员工维度看板指标说明》【待确认：模块入口是否挂载】
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-0" target="_blank" rel="noopener">v2.0 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-0" target="_blank" rel="noopener">v2.0 ↗</a></div><pre class="mermaid">
 flowchart TD
   A1["报表配置内进入「指标口径说明」模块"] --> A2["默认展示「业绩晾晒报告」Tab"]
   A2 --> A3["展示统计范围与人员归属 / 核心指标口径表 / 展示与排序边界"]
@@ -5752,7 +5759,7 @@ flowchart TD
     <strong>接口入参（根据交互推导）：</strong>类型(type: mapping/target), 页码(page), 每页条数(pageSize: 固定 10), 筛选条件(keyword, group, status)【待确认：接口地址】<br>
     <strong>接口出参（根据交互推导）：</strong>当前页数据(rows), 总条数(total), 总页数(totalPages)；表尾统计「共 N 个引用坐席 / 名已映射坐席，显示 X–Y」「第 X / Y 页」
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-0" target="_blank" rel="noopener">v2.0 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-0" target="_blank" rel="noopener">v2.0 ↗</a></div><pre class="mermaid">
 flowchart TD
   A1["进入报表配置（映射页 / 目标页）"] --> A2["按每页 10 条（pageSize=10）加载当前页列表"]
   A2 --> A3["渲染列表与分页表尾"]
@@ -5776,7 +5783,7 @@ flowchart TD
     <strong>接口入参（根据交互推导）：</strong>时间范围(dateRange), 预约来源(channel: 仅AI外呼排程), 维度(dimension)<br>
     <strong>接口出参（根据交互推导）：</strong>效能指标卡[{四项信息采全率(infoCompleteRate), DCC即时建单成功率(dccInstantCreateRate), 随路回传成功率(passbackRate)}], 建单下发漏斗[{接通(connected), 试驾意向(intent), 四要素采全(infoComplete), DCC裁决建单推送中台(dccCreated)}], 对话流畅度{耗时分档(durationBuckets), P50, P95}, 下发链路状态(linkStatus), 异常履约监控{补救窗口(remedyT1/remedyT3), 兜底工单(fallbackOrders)}【待确认：接口地址】
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-4" target="_blank" rel="noopener">v2.4 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-4" target="_blank" rel="noopener">v2.4 ↗</a></div><pre class="mermaid">
 flowchart TD
   A["进入 AI试驾排程效能看板"] --> B["查看近 7 天固定示例"]
   B --> C["查阅指标口径与意向采集漏斗"]
@@ -5791,7 +5798,7 @@ flowchart TD
     <strong>接口入参（根据交互推导）：</strong>指标ID(metricId), 下钻维度(drillDimension)<br>
     <strong>接口出参（根据交互推导）：</strong>口径定义与计算规则(definition, formula), 下钻明细列表(drillDown)
   </div>
-  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261026-release-links#version-2-4" target="_blank" rel="noopener">v2.4 ↗</a></div><pre class="mermaid">
+  <div class="release-doc-links">关联变更：<a href="DccLead_版本日志.html?v=20261210-nev330#version-2-4" target="_blank" rel="noopener">v2.4 ↗</a></div><pre class="mermaid">
 flowchart TD
   A1["点击效能指标卡"] --> A2["弹出口径定义与计算规则弹窗"]
   A2 --> A3["查看完毕后关闭弹窗"]

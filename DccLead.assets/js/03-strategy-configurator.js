@@ -216,10 +216,11 @@ const strategyConfiguratorDefs = {
   manualUnconnected: {
     pageId: 'manualUnconnectedConfigPage',
     title: '未接通激活配置',
-    desc: '配置人工外呼无人接听后转交 AI 外呼的规则，支持按接触状态或按预外呼任务两种命中条件模式。<br><strong>多配置命中处理：</strong>同一线索命中多个未接通激活配置时，按权重判定，数字越小越先判定；同权重取创建时间倒序。',
+    desc: '配置人工外呼无人接听后转交 AI 外呼的规则，先按适用线索匹配，再按接触状态或预外呼任务条件判定。<br><strong>多配置命中处理：</strong>同一线索命中多个未接通激活配置时，按权重判定，数字越小越先判定；同权重取创建时间倒序。',
     addLabel: '新增配置',
     search: [
       { label: '关键字', field: 'keyword', type: 'text' },
+      { label: '适用线索', field: 'leadScope', type: 'select' },
       { label: '条件模式', field: 'conditionModeLabel', type: 'selectFromData' },
       { label: '接触状态', field: 'contactStatus', type: 'multiselect', options: 'contactStatus' },
       { label: '回访车系', field: 'carSeries', type: 'select', options: 'carSeries', includeAll: true },
@@ -230,6 +231,7 @@ const strategyConfiguratorDefs = {
     columns: [
       { label: '权重', field: 'priority', width: 64, priority: true },
       { label: '配置名称', field: 'ruleName', width: 140 },
+      { label: '适用线索', field: 'leadScope', width: 140 },
       { label: '条件模式', field: 'conditionModeLabel', width: 110 },
       { label: '外呼类型', field: 'outboundType', width: 130 },
       { label: '命中条件摘要', field: 'matchConditionSummary', width: 300 },
@@ -243,6 +245,7 @@ const strategyConfiguratorDefs = {
       { label: '配置名称', field: 'ruleName', type: 'text', required: true, section: '基础信息', placeholder: '请输入配置名称', wide: true },
       { label: '权重', field: 'priority', type: 'priority', required: true, section: '基础信息', defaultValue: 255, placeholder: '请输入权重' },
       { label: '状态', field: 'status', type: 'select', options: 'status', required: true, section: '基础信息', defaultValue: '启用' },
+      { label: '适用线索', field: 'leadScope', type: 'leadScope', required: true, section: '命中条件', wide: true, hint: '所选线索类型须同时满足下方条件。' },
       { label: '接触状态', field: 'contactStatus', type: 'multiselect', options: 'contactStatus', required: true, section: '命中条件', placeholderOption: '请选择', conditionMode: 'contactStatus' },
       { label: '接触状态重复次数', field: 'contactRepeatCount', type: 'countCompare', required: true, allowZero: true, section: '命中条件', hintHtml: '填写非负整数，<strong>0次代表不限制</strong>。', conditionMode: 'contactStatus' },
       { label: '最后接触状态', field: 'lastContactStatus', type: 'multiselect', options: 'lastContactStatus', required: true, section: '命中条件', placeholderOption: '请选择', conditionMode: 'precallTask' },
@@ -958,7 +961,7 @@ function getFilteredStrategyConfiguratorRows(key) {
       if (field.field === 'status') {
         return String(row.status ?? '') === value;
       }
-      if (key === 'precallTask' && field.field === 'leadScope') return assignmentLeadScope(row) === value;
+      if (['precallTask', 'manualUnconnected'].includes(key) && field.field === 'leadScope') return assignmentLeadScope(row) === value;
       if (isPrecallTaskConfigurator(key) && field.field === 'matchSummary') {
         const rowValue = getPrecallMatchSummary(row, key);
         return rowValue.includes(value);
@@ -1024,6 +1027,7 @@ function getStrategyConfiguratorEmptyText(key, hasData) {
 }
 
 function renderStrategyConfiguratorCell(key, row, col) {
+  if (key === 'manualUnconnected' && col.field === 'leadScope') return escapeHtml(assignmentLeadScopeLabel(row));
   if (key === 'excellentProject' && col.field === 'ruleName') {
     return `
       <div class="rule-text-stack">
@@ -1308,6 +1312,7 @@ function renderStrategyConfiguratorDetail(key, row) {
       {
         title: '命中条件',
         fields: [
+          ['适用线索', assignmentLeadScopeLabel(row)],
           ['条件模式', row.conditionModeLabel || '按接触状态'],
           row.conditionMode === 'precallTask'
             ? ['最后接触状态', Array.isArray(row.lastContactStatus) ? (row.lastContactStatus.length ? row.lastContactStatus.join('、') : '—') : (row.lastContactStatus || '—')]
@@ -2055,6 +2060,8 @@ function renderStrategyConfiguratorFormSections(key, def, row, readonly = false)
     let gridContent = '';
     if (key === 'manualUnconnected' && sectionName === '命中条件') {
       const currentMode = row.conditionMode || 'contactStatus';
+      const scopeField = fields.find(field => field.field === 'leadScope');
+      gridContent += renderStrategyConfiguratorFormField(key, scopeField, row, readonly);
       gridContent += `<div class="form-group wide" style="margin-bottom: 16px;">
         <div class="form-label">命中条件模式 <span class="required">*</span></div>
         <div class="duration-tabs unconnected-condition-tabs" style="max-width: 360px;">
@@ -2064,6 +2071,7 @@ function renderStrategyConfiguratorFormSections(key, def, row, readonly = false)
       </div>`;
     }
     gridContent += fields.map(field => {
+      if (key === 'manualUnconnected' && field.field === 'leadScope') return '';
       if (key === 'returnVisitOrder' && sectionName === '匹配条件' && field.field === 'callDuration') {
         const countField = fields.find(item => item.field === 'callReturnCount');
         return `<div class="return-visit-numeric-conditions wide" style="${row.precallSystemStatus === '已处理' ? '' : 'display:none'}"><div class="return-visit-condition-heading">补充匹配条件 <span>选填</span></div><div class="return-visit-numeric-grid">${renderStrategyConfiguratorFormField(key, field, row, readonly)}${countField ? renderStrategyConfiguratorFormField(key, countField, row, readonly) : ''}</div><div class="return-visit-condition-note">不同次数段需要分别新增配置，并为每条配置设置执行动作，例如「&lt;5次」和「≥5次」。</div></div>`;
@@ -2113,6 +2121,9 @@ function renderStrategyConfiguratorFormField(key, field, row, readonly = false) 
   const hint = field.hintHtml ? `<div class="series-form-hint">${field.hintHtml}</div>` : (field.hint ? `<div class="series-form-hint">${escapeHtml(field.hint)}</div>` : '');
   const groupClass = field.wide ? 'form-group wide' : 'form-group';
   const disabled = readonly ? 'disabled' : '';
+  if (key === 'manualUnconnected' && field.field === 'leadScope') {
+    return `<div class="${groupClass}" id="formGroup_leadScope"><label class="form-label" for="${id}">适用线索${required}</label><select class="form-input" id="${id}" required ${disabled}>${renderAssignmentScopeOptions(assignmentLeadScope(row))}</select>${hint}</div>`;
+  }
   if (isReturnVisitOrderConfigurator(key) && field.field === 'mediaName') {
     const selected = Array.isArray(value) ? value : (value ? [value] : []);
     const inputMode = row.mediaNameInputMode === 'manual' ? 'manual' : 'picker';
@@ -2328,7 +2339,8 @@ function renderStrategyConfiguratorFormField(key, field, row, readonly = false) 
   }
   if (field.type === 'multiselect') {
     const selected = Array.isArray(value) ? value : (value ? [value] : []);
-    const options = configuratorOptions[field.options] || [];
+    const dictionaryOptions = configuratorOptions[field.options] || [];
+    const options = key === 'manualUnconnected' ? [...new Set([...dictionaryOptions, ...selected])] : dictionaryOptions;
     return `
       <div class="${groupClass}" id="formGroup_${field.field}">
         <div class="form-label">${field.label}${required}</div>
@@ -2839,6 +2851,13 @@ function collectStrategyConfiguratorFormValue(def) {
   if (strategyConfiguratorEditing.key === 'excellentChannel') return collectExcellentChannelFormValue();
   const payload = {};
   for (const field of def.form) {
+    if (strategyConfiguratorEditing.key === 'manualUnconnected' && field.conditionMode && field.conditionMode !== (window.unconnectedConditionModeState?.mode || 'contactStatus')) continue;
+    if (field.field === 'leadScope') {
+      const scope = document.getElementById('cfgForm_leadScope')?.value;
+      if (!Object.hasOwn(assignmentLeadScopes, scope)) return { ok: false, message: '请选择适用线索' };
+      payload.leadScope = scope;
+      continue;
+    }
     if (field.type === 'dayCount') {
       const days = document.getElementById(`cfgForm_${field.field}_days`)?.value.trim() || '';
       const count = document.getElementById(`cfgForm_${field.field}_count`)?.value.trim() || '';
@@ -2958,8 +2977,8 @@ function collectStrategyConfiguratorFormValue(def) {
       value = el.value.trim();
     }
     if (field.field === 'belongType' && value === '请选择') return { ok: false, message: '请选择命中类型' };
-    // 回访配置的默认状态“启用”是有效业务值，不是请选择占位项。
-    if (field.required && field.defaultValue && value === field.defaultValue && !(strategyConfiguratorEditing.key === 'returnVisitOrder' && field.field === 'status')) return { ok: false, message: `请选择${field.label}` };
+    // 默认权重、状态与是否包含留资未满是有效业务值，不是“请选择”占位项。
+    if (field.required && field.defaultValue && value === field.defaultValue && !(strategyConfiguratorEditing.key === 'returnVisitOrder' && field.field === 'status') && !(strategyConfiguratorEditing.key === 'manualUnconnected' && ['priority', 'status', 'includeIncomplete'].includes(field.field))) return { ok: false, message: `请选择${field.label}` };
     if (field.required && (!value || (Array.isArray(value) && !value.length))) return { ok: false, message: `请选择${field.label}` };
     if (field.type === 'number') {
       const numberValue = Number(value);

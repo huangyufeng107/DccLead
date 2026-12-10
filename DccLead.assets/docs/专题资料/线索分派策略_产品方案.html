@@ -27,7 +27,7 @@
 .v29-links{display:flex;flex-wrap:wrap;gap:10px 18px;margin:12px 0;line-height:1.8}.v29-note{padding:14px 16px;margin:14px 0;border:1px solid #bfdbfe;border-radius:8px;background:#eff6ff;color:#334155;line-height:1.8}.v29-block{margin:18px 0;padding:18px;border:1px solid #dbe3ee;border-radius:10px;background:#fff;color:#334155;line-height:1.8}.v29-block h3,.v29-block h4{color:#0f172a;margin:8px 0}.v29-block p{margin:8px 0}.v29-scroll{overflow-x:auto}.v29-table{width:100%;border-collapse:collapse;min-width:680px;font-size:13px}.v29-table th,.v29-table td{padding:10px 12px;text-align:left;vertical-align:top;border:1px solid #dbe3ee;line-height:1.7}.v29-table th{background:#f1f5f9}.v29-links a,.v29-block a,.v29-table a{color:#1d4ed8;text-decoration:underline;text-underline-offset:3px}.v29-block [id],.v29-table tr[id]{scroll-margin-top:24px}
 </style>
 </head>
-<body>
+<body><aside data-document-role="reference" style="margin:16px;padding:14px 18px;border:1px solid #bfdbfe;border-radius:8px;background:#eff6ff;color:#334155;font:13px/1.7 -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif"><strong>材料定位：历史产品方案。</strong>本材料保留来源、技术细节或阶段记录；页面操作、字段和验收以<a style="color:#004ac6" href="../核心文档/DccLead_功能说明.html?v=20261210-semantic-review#tab-37-ai-strategy">现行功能说明</a>为准。待确认内容不视为已确认业务规则，演示或复测结果不代表生产实施。</aside>
 <main class="page">
   <header>
   <h1>线索分派策略｜产品方案 V0.7</h1>
@@ -37,7 +37,7 @@
 
   <div class="callout"><strong>一句话结论：</strong>数据组批量提供线索明细，或由 Agent 按授权直连数据组库表查询已结算数据，并交给 Agent分析；Agent整理分析后输出可供业务系统自动创建规则的结构化建议。业务系统负责接收、兜底校验、审核和发布。AI总比例内的外呼类型由运营选择单一类型或关联已有 AI 内部比例配置，审核后以对象规则新版本发布。</div>
 
-  <section class="v29-block" id="ai-review-resubmission-scenarios"><h2>驳回建议的后续处理</h2><p><strong>运营场景：</strong>昨天Agent给渠道R2的方案被驳回，今天想重新考虑。</p><ol><li>没有更新建议、且未归档：填写原因后重新提交审核，可调整执行方案后再审。</li><li>已有更新建议：旧记录不能重提；点击“查看最新建议”，提示编号和跳转目标必须一致。</li><li>满六个自然月：只读归档，保留原方案、驳回原因和审核记录，不能恢复审核。</li></ol><p>重提沿用原建议批次，新增审核轮次；原始建议、接收时间和执行方案保留。页面内弹窗确认和填写原因，取消不改变状态；每轮驳回、重提和发布留痕。只有审核通过并收到DCC成功回执才改变现行策略，不把重审称为版本回滚。</p><div class="v29-links"><a href="../核心文档/DccLead_版本日志.html?v=20261026-v29-integrated#version-2-9" target="_blank" rel="noopener">返回v2.9版本说明与关联材料 ↗</a><a href="../核心文档/DccLead_功能说明.html?v=20261026-v29-coherent#ai-review-rules" target="_blank" rel="noopener">详细规则与验收 ↗</a><a href="../核心文档/DccLead_业务流程.html?v=20261026-v29-integrated#FLOW-007-resubmit" target="_blank" rel="noopener">已更新的业务流程 ↗</a></div></section><h2>1. 背景与目标</h2>
+  <section class="v29-block" id="ai-review-resubmission-scenarios"><h2>驳回建议的后续处理</h2><p><strong>运营场景：</strong>昨天Agent给渠道R2的方案被驳回，今天想重新考虑。</p><ol><li>没有更新建议、且未归档：填写原因后重新提交审核，可调整执行方案后再审。</li><li>已有更新建议：旧记录不能重提；点击“查看最新建议”，提示编号和跳转目标必须一致。</li><li>满六个自然月：只读归档，保留原方案、驳回原因和审核记录，不能恢复审核。</li></ol><p>重提沿用原建议批次，新增审核轮次；原始建议、接收时间和执行方案保留。页面内弹窗确认和填写原因，取消不改变状态；每轮驳回、重提和发布留痕。只有审核通过并收到DCC成功回执才改变现行策略，不把重审称为版本回滚。</p><div class="v29-links"><a href="../核心文档/DccLead_版本日志.html?v=20261210-semantic-review#version-2-9" target="_blank" rel="noopener">返回v2.9版本说明与关联材料 ↗</a><a href="../核心文档/DccLead_功能说明.html?v=20261210-semantic-review#ai-review-rules" target="_blank" rel="noopener">详细规则与验收 ↗</a><a href="../核心文档/DccLead_业务流程.html?v=20261210-semantic-review#FLOW-007-resubmit" target="_blank" rel="noopener">已更新的业务流程 ↗</a></div></section><h2>1. 背景与目标</h2>
   <p>现状是人工定期查看《NEV 总部培育渠道核心日报》，清洗“人工”场景后计算效果、排名，再手动维护 DCC 中的人工/AI 分配比例。该过程周期长、规则难追溯，且容量变化时需要重复调整。</p>
   <div class="grid">
     <div class="card"><h3>业务目标</h3><ul><li>优先把高转化价值线索分给人工。</li><li>人工满载时动态控制新增人工量，避免超接。</li><li>人工不足时，充分利用人工承接能力。</li><li>每次策略可解释、可审核、可回溯。</li></ul></div>

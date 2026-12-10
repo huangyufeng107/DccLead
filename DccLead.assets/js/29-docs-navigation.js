@@ -5,13 +5,13 @@
   if (document.getElementById('dccDocsHeader')) return;
   const tabs = [
     ['prototype', '产品原型', './DccLead.html'],
-    ['requirements', '需求说明', 'DccLead.assets/docs/需求说明/index.html?v=20261104-review-cleanup'],
-    ['blueprint', '系统蓝图', 'DccLead.assets/docs/核心文档/DccLead_系统蓝图.html?v=20261119-blueprint-refresh'],
-    ['manual', '功能说明', 'DccLead.assets/docs/核心文档/DccLead_功能说明.html?v=20261208-drive-doc-review'],
-    ['interaction', '页面交互图', 'DccLead.assets/docs/核心文档/DccLead_页面交互图.html?v=20261208-drive-doc-review'],
-    ['sequence', '业务流程', 'DccLead.assets/docs/核心文档/DccLead_业务流程.html?v=20261208-t3-release'],
-    ['features', '功能点清单', 'DccLead.assets/docs/核心文档/DccLead_功能点清单.html?v=20261208-drive-doc-review'],
-    ['versions', '版本日志', 'DccLead.assets/docs/核心文档/DccLead_版本日志.html?v=20261208-drive-doc-review']
+    ['requirements', '需求说明', 'DccLead.assets/docs/需求说明/index.html?v=20261210-semantic-review'],
+    ['blueprint', '系统蓝图', 'DccLead.assets/docs/核心文档/DccLead_系统蓝图.html?v=20261210-nev330'],
+    ['manual', '功能说明', 'DccLead.assets/docs/核心文档/DccLead_功能说明.html?v=20261210-nev330'],
+    ['interaction', '页面交互图', 'DccLead.assets/docs/核心文档/DccLead_页面交互图.html?v=20261210-nev330'],
+    ['sequence', '业务流程', 'DccLead.assets/docs/核心文档/DccLead_业务流程.html?v=20261210-nev330'],
+    ['features', '功能点清单', 'DccLead.assets/docs/核心文档/DccLead_功能点清单.html?v=20261210-nev330'],
+    ['versions', '版本日志', 'DccLead.assets/docs/核心文档/DccLead_版本日志.html?v=20261210-nev330']
   ];
   const primaryTabs = ['prototype', 'manual', 'sequence', 'versions'];
   const primaryTabFor = { requirements: 'manual', blueprint: 'manual', interaction: 'manual', features: 'versions' };
